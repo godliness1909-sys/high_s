@@ -27,3 +27,37 @@ function doGet(){return HtmlService.createHtmlOutputFromFile('Index').setTitle('
 function sheet_(){return book_().getSheets()[0];}
 function submit(d){const keys=['grade','classroom','group','card','issue','decision','reason1','reason2','alternative','principle'];if(!d||!keys.every(k=>typeof d[k]==='string'&&d[k].trim()&&d[k].length<=3000)||!['1','2','3'].includes(d.grade)||!['A','B','C','D'].includes(d.card)||!['허용','조건부 허용','금지'].includes(d.decision)||!/^\d{1,2}$/.test(d.classroom)||!/^\d{1,2}$/.test(d.group))throw Error('입력값을 확인하세요.');const l=LockService.getScriptLock();l.waitLock(10000);try{sheet_().appendRow([new Date(),...keys.map(k=>"'"+d[k].trim())]);SpreadsheetApp.flush();return '제출 완료';}finally{l.releaseLock();}}
 function results(password){auth_(password);return sheet_().getDataRange().getDisplayValues();}
+
+// 관리자 삭제: 조회 시점 전체 스냅샷이 동일할 때만 실행. 학생 제출과 동일한 잠금 사용.
+const ETHICS_HEADERS=['시간','학년','반','모둠','카드','쟁점','결론','근거1','근거2','대안','원칙'];
+function deleteSheet_(kind){
+  if(kind==='ethics')return sheet_();
+  if(kind==='hall')return book_().getSheetByName('환각 탐정');
+  throw Error('잘못된 실습 구분입니다.');
+}
+function deleteRecords(password,kind,snapshot,indices,mode,confirmation){
+  auth_(password);
+  if(!['selected','all'].includes(mode)||confirmation!==(mode==='all'?'전체 초기화':'삭제'))throw Error('삭제 확인 문구가 올바르지 않습니다.');
+  if(!Array.isArray(snapshot)||!Array.isArray(indices))throw Error('삭제 대상이 올바르지 않습니다.');
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const sh=deleteSheet_(kind),headers=kind==='hall'?HALL_HEADERS:ETHICS_HEADERS;
+    if(!sh||sh.getLastRow()<2)throw Error('삭제할 데이터가 없습니다.');
+    const current=sh.getDataRange().getDisplayValues();
+    if(JSON.stringify(current[0])!==JSON.stringify(headers))throw Error('시트 제목 행이 예상과 다릅니다. 삭제를 중단했습니다.');
+    if(JSON.stringify(current)!==JSON.stringify(snapshot))throw Error('조회 이후 데이터가 변경되었습니다. 새로고침 후 삭제 대상을 다시 선택하세요.');
+    const chosen=mode==='all'?Array.from({length:current.length-1},(_,i)=>i+1):Array.from(new Set(indices));
+    if(!chosen.length||chosen.some(i=>!Number.isInteger(i)||i<1||i>=current.length))throw Error('삭제 대상을 확인하세요.');
+    // 삭제 전 전체 실습 데이터를 비공개 Drive CSV로 자동 백업.
+    const quote=v=>{v=String(v);if(/^\s*[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+    const csv='\ufeff'+current.map(row=>row.map(quote).join(',')).join('\r\n');
+    const name='AI_'+(kind==='hall'?'환각탐정':'윤리딜레마')+'_삭제전백업_'+Utilities.formatDate(new Date(),'Asia/Seoul','yyyyMMdd_HHmmss')+'_'+Utilities.getUuid().slice(0,8)+'.csv';
+    const backup=DriveApp.createFile(Utilities.newBlob(csv,'text/csv',name));
+    // 행 이동으로 다른 자료가 삭제되지 않도록 아래에서 위로 연속 구간 삭제.
+    chosen.sort((a,b)=>b-a);
+    let hi=chosen[0],lo=hi;
+    for(let j=1;j<=chosen.length;j++){const next=chosen[j];if(next===lo-1){lo=next;continue;}sh.deleteRows(lo+1,hi-lo+1);hi=lo=next;}
+    SpreadsheetApp.flush();
+    return {deleted:chosen.length,backupName:name,backupUrl:backup.getUrl()};
+  }finally{lock.releaseLock();}
+}
