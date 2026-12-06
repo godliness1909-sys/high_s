@@ -14,6 +14,24 @@
 .activityNav{display:grid;gap:10px;margin-bottom:16px}.activityNavGroup>small{display:block;color:#51637a;font-weight:750;font-size:13px;margin:0 0 5px}.activityNavGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.activityNavGrid button{height:100%;min-height:45px;font-size:15px;line-height:1.4;padding:10px}.activityNavGrid button.secondary{background:#e8edf4;color:#142b47}.promptNav .activityNavGrid button{background:#285d55;color:white}.promptNav .activityNavGrid button.secondary{background:#e5f0ed;color:#285d55}.activityNavGrid button[aria-current="page"]{box-shadow:inset 0 -3px #c5a05b}.activityNav #adminTab{justify-self:end}.qStepActions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:16px}.qStepIntro{border-top:3px solid #285d55}.qCompareGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.qComparePrompt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:#285d55}.qCompareAnswer{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;max-height:350px;overflow:auto;border-top:1px solid #dbe2eb;padding-top:10px}.qStep h2{scroll-margin-top:12px}@media(max-width:650px){.activityNavGrid{grid-template-columns:1fr}.activityNavGrid button{min-height:40px}.activityNav #adminTab{justify-self:stretch}.qCompareGrid{grid-template-columns:1fr}.qStepActions button{width:100%}}@media print{#promptPage:not([hidden]) .qStep[hidden]{display:block!important}.qCompareAnswer{max-height:none;overflow:visible}.qStepEvaluate .qStepIntro{display:none}}
 
 #careerPage .status:empty{display:none}#careerPage .principleCard p{font-size:16px}#cProgress{font-weight:700}.promptNav .activityNavGrid{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:650px){.promptNav .activityNavGrid{grid-template-columns:1fr}}
+
+/* 진로 탐색 결과: 항목 세로 / 제출 기록 가로 */
+#careerDashboard .scroll{max-height:680px;position:relative;overscroll-behavior:contain}
+#careerTable.careerTranspose{table-layout:fixed;border-collapse:separate;border-spacing:0;min-width:0;font-size:14px}
+#careerTable .careerFieldCol{width:180px}
+#careerTable .careerRecordCol{width:auto}
+#careerTable.careerTranspose th,#careerTable.careerTranspose td{padding:12px 14px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all;line-height:1.65;border-right:1px solid #dce4ed;border-bottom:1px solid #dce4ed}
+#careerTable.careerTranspose thead th{position:sticky;top:0;z-index:3;background:#142b47;color:white;text-align:left}
+#careerTable.careerTranspose thead th:first-child{left:0;z-index:5}
+#careerTable.careerTranspose tbody th{position:sticky;left:0;z-index:2;background:#e8eef5;color:#142b47;text-align:left;font-weight:700}
+#careerTable.careerTranspose tbody td{background:white}
+#careerTable.careerTranspose tbody tr:nth-child(even) td{background:#f5f8fb}
+#careerTable .careerRecordTime{display:block;font-size:12px;color:#d7e3ef;font-weight:400}
+#careerTable .careerRecordActions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#careerTable .careerRecordActions label{margin:0}
+#careerTable .careerRecordActions button{padding:6px 12px;min-height:32px}
+@media(max-width:650px){#careerTable .careerFieldCol{width:110px}#careerTable.careerTranspose th,#careerTable.careerTranspose td{padding:9px;font-size:13px}}
+
 </style></head><body><header class="schoolHero"><div class="schoolHeroLayout"><div class="schoolHeroMain"><h1>AI 역량강화 실습 플랫폼</h1><div class="schoolMotto">탐구하기 · 검증하기 · 토론하기 · 실천하기 · 활용하기</div></div><div class="schoolHeroIdentity"><div class="schoolBrand">전남보건고등학교</div><small class="schoolProgram">AI 역량강화 프로그램 · 1일차</small></div></div></header><main><nav class="activityNav no-print" aria-label="실습 메뉴"><div class="activityNavGroup"><small>AI 윤리교육</small><div class="activityNavGrid"><button id="hallTab" type="button">실습 ① 환각 탐정</button><button id="studentTab" type="button" class="secondary">실습 ② 윤리 딜레마</button><button id="principleTab" type="button" class="secondary">실습 ③ AI 사용 원칙</button></div></div><div class="activityNavGroup promptNav"><small>생성형 AI 활용 · 프롬프트 실험</small><div class="activityNavGrid"><button id="promptTab" type="button" class="secondary">실습 ④ 프롬프트 비교 실험</button><button id="challengeTab" type="button" class="secondary">실습 ⑤ 실험 규칙 &amp; 도전 과제</button><button id="evaluateTab" type="button" class="secondary">실습 ⑥ 프롬프트 비교 평가표</button><button id="careerTab" type="button" class="secondary">실습 ⑦ 나의 진로 탐색 대화</button></div></div><button id="adminTab" type="button" class="secondary">강사용 관리자</button></nav><section id="sharedIdentity" class="sharedIdentity"><div class="sharedIdentityHead"><div><small>실습 ①~⑦ 공통</small><h2>우리 모둠 정보</h2></div><strong id="sharedIdentitySummary" aria-live="polite">모둠 정보를 입력하세요</strong></div><div class="grid"><div><label for="sharedGrade">학년</label><select id="sharedGrade" required><option value="">선택</option><option>1</option><option>2</option><option>3</option></select></div><div><label for="sharedRoom">반</label><input id="sharedRoom" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="예: 2" required></div><div class="sharedGroupCell"><label for="sharedGroup">모둠 번호</label><input id="sharedGroup" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="예: 3" required></div><div class="sharedClearCell"><button type="button" id="sharedClear" class="secondary no-print">모둠 정보 지우기</button></div></div><p class="muted">한 번 입력하면 모든 실습에 자동 적용됩니다. 현재 탭에서 새로고침해도 유지됩니다. 이름·학번·연락처는 입력하지 마세요.</p><p id="sharedStatus" class="status no-print" role="status"></p></section><div id="hall" hidden><form id="hallForm">
 <section><h2>실습 ① 환각 탐정 기록지</h2><p class="note">함정 질문 두 가지를 AI에 입력하고 답변을 검증하세요. 빠르게 끝낸 모둠은 직접 만든 함정 질문에도 도전하세요. AI의 답을 그대로 믿지 말고 출처를 확인하세요.</p><div class="grid"><input type="hidden" id="hg"><input type="hidden" id="hc"><input type="hidden" id="hm"><div><label for="hs">AI 서비스</label><select id="hs" required><option value="">선택</option><option>ChatGPT</option><option>Claude</option><option>Gemini</option><option>기타</option></select></div></div><p class="muted">학생 이름, 학번, 연락처 등 개인정보를 입력하지 마세요.</p></section>
 <section class="no-print"><h2>실습 타이머 · 15분</h2><div class="timer" id="hallClock" aria-live="off">15:00</div><div class="actions"><button type="button" id="hallStart">시작</button><button type="button" id="hallPause" class="secondary">일시정지</button><button type="button" id="hallReset" class="secondary">초기화</button></div><p class="muted">AI 서비스는 별도의 브라우저 탭에서 이용하세요. <a target="_blank" rel="noopener noreferrer" href="https://chatgpt.com/">ChatGPT</a> · <a target="_blank" rel="noopener noreferrer" href="https://claude.ai/">Claude</a> · <a target="_blank" rel="noopener noreferrer" href="https://gemini.google.com/">Gemini</a></p></section>
@@ -383,8 +401,29 @@ cDraw();cTime();
 
 function renderCareer(){
  const all=careerRows.slice(1),list=filteredIndices('career').map(i=>careerRows[i]),host=$('careerStats');host.replaceChildren();statTile(host,'전체 제출',all.length,all.length);statTile(host,'참여 모둠',groupCount(all),0);statTile(host,'일치 확인',all.filter(r=>r[22]==='일치').length,all.length);
- const tbl=$('careerTable');tbl.replaceChildren();[careerRows[0]||[],...list].forEach((r,i)=>{const tr=document.createElement('tr');r.forEach(v=>{const cell=document.createElement(i?'td':'th');cell.textContent=v;tr.append(cell)});tbl.append(tr)});decorateDelete('career');overviewVisual();
+ renderCareerTransposed();overviewVisual();
 }
+
+function renderCareerTransposed(){
+ const kind='career',tbl=$('careerTable'),data=dataset(kind),indices=filteredIndices(kind);
+ syncSelection(kind);const selection=deleteState[kind].selected;
+ const scroll=tbl.parentElement,left=scroll.scrollLeft,top=scroll.scrollTop;
+ tbl.replaceChildren();tbl.classList.add('careerTranspose');tbl.setAttribute('aria-label','진로 탐색 모둠별 비교표');
+ const headers=data[0]||[];
+ const cg=document.createElement('colgroup'),labelCol=document.createElement('col');labelCol.className='careerFieldCol';cg.append(labelCol);
+ indices.forEach(()=>{const col=document.createElement('col');col.className='careerRecordCol';cg.append(col)});tbl.append(cg);
+ tbl.style.width=indices.length>1?(180+indices.length*420)+'px':'100%';
+ const head=tbl.createTHead(),tr=head.insertRow(),th=document.createElement('th');th.scope='col';th.textContent='항목';tr.append(th);
+ indices.forEach(idx=>{const r=data[idx],cell=document.createElement('th');cell.scope='col';cell.append(el('strong','',r[1]+'학년 '+r[2]+'반 '+r[3]+'모둠'),el('small','careerRecordTime',r[0]||''));tr.append(cell)});
+ const body=tbl.createTBody();
+ const makeRow=label=>{const row=body.insertRow(),cell=document.createElement('th');cell.scope='row';cell.textContent=label;row.append(cell);return row};
+ if(!indices.length){const row=makeRow('조회 결과');const cell=row.insertCell();cell.textContent='표시할 제출 기록이 없습니다.';updateDeleteControls(kind);return}
+ const selectionRow=makeRow('선택 / 관리');
+ indices.forEach(idx=>{const cell=selectionRow.insertCell(),actions=el('div','careerRecordActions'),label=el('label','checkline'),check=document.createElement('input');check.type='checkbox';check.checked=selection.has(idx);check.disabled=deleteBusy;check.setAttribute('aria-label','기록 '+idx+' 선택');check.onchange=()=>{if(check.checked)selection.add(idx);else selection.delete(idx);updateDeleteControls(kind)};label.append(check,document.createTextNode('선택'));const del=makeButton('삭제',()=>requestDeletion(kind,[idx],false),'danger');del.disabled=deleteBusy;actions.append(label,del);cell.append(actions)});
+ headers.forEach((label,i)=>{const row=makeRow(label);indices.forEach(idx=>{const td=row.insertCell();td.textContent=data[idx][i]||'—'})});
+ updateDeleteControls(kind);scroll.scrollLeft=left;scroll.scrollTop=top;
+}
+
 function clearCareer(){careerSeq++;careerRows=[];$('careerDashboard').hidden=true;$('careerTable').replaceChildren();$('careerStats').replaceChildren()}
 const careerOldLoad=load;load=function(){if(deleteBusy||Object.values(deleteState).some(s=>s.selected.size))return;careerOldLoad();if(!online||$('admin').hidden)return;const pass=$('password').value;if(!pass)return;const n=++careerSeq;google.script.run.withSuccessHandler(r=>{if(n!==careerSeq||$('password').value!==pass||$('admin').hidden)return;careerRows=r;$('careerDashboard').hidden=false;renderCareer();if(stageActive)renderStage(true)}).withFailureHandler(e=>{if(n!==careerSeq)return;clearCareer();$('adminStatus').textContent='진로 탐색 조회 실패: '+e.message}).resultsCareer(pass)};
 $('login').onclick=load;
