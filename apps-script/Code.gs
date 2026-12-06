@@ -61,3 +61,6 @@ function deleteRecords(password,kind,snapshot,indices,mode,confirmation){
     return {deleted:chosen.length,backupName:name,backupUrl:backup.getUrl()};
   }finally{lock.releaseLock();}
 }
+
+// 편집기에서 실행: Drive 접근 권한 확인만 수행, 파일 생성/삭제 없음.
+function authorizeBackup_(){console.log('백업용 Drive 접근 확인: '+DriveApp.getRootFolder().getName());}
