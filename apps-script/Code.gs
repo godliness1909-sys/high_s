@@ -25,7 +25,7 @@ function resultsHall(password){auth_(password);const sh=book_().getSheetByName('
 
 function doGet(){return HtmlService.createHtmlOutputFromFile('Index').setTitle('AI 역량강화 실습 플랫폼');}
 function sheet_(){return book_().getSheets()[0];}
-function submit(d){const keys=['grade','classroom','group','card','issue','decision','reason1','reason2','alternative','principle'];if(!d||!keys.every(k=>typeof d[k]==='string'&&d[k].trim()&&d[k].length<=3000)||!['1','2','3'].includes(d.grade)||!['A','B','C','D'].includes(d.card)||!['허용','조건부 허용','금지'].includes(d.decision)||!/^\d{1,2}$/.test(d.classroom)||!/^\d{1,2}$/.test(d.group))throw Error('입력값을 확인하세요.');const l=LockService.getScriptLock();l.waitLock(10000);try{sheet_().appendRow([new Date(),...keys.map(k=>"'"+d[k].trim())]);SpreadsheetApp.flush();return '제출 완료';}finally{l.releaseLock();}}
+function submit(d){const keys=['grade','classroom','group','card','issue','decision','reason1','reason2','alternative','principle'];if(!d||!keys.filter(k=>k!=='principle').every(k=>typeof d[k]==='string'&&d[k].trim()&&d[k].length<=3000)||!['1','2','3'].includes(d.grade)||!['A','B','C','D'].includes(d.card)||!['허용','조건부 허용','금지'].includes(d.decision)||!/^\d{1,2}$/.test(d.classroom)||!/^\d{1,2}$/.test(d.group))throw Error('입력값을 확인하세요.');const l=LockService.getScriptLock();l.waitLock(10000);try{sheet_().appendRow([new Date(),...keys.map(k=>safeText_(k==='principle'?(typeof d[k]==='string'?d[k].slice(0,3000):''):d[k]))]);SpreadsheetApp.flush();return '제출 완료';}finally{l.releaseLock();}}
 function results(password){auth_(password);return sheet_().getDataRange().getDisplayValues();}
 
 // 관리자 삭제: 조회 시점 전체 스냅샷이 동일할 때만 실행. 학생 제출과 동일한 잠금 사용.
@@ -33,6 +33,7 @@ const ETHICS_HEADERS=['시간','학년','반','모둠','카드','쟁점','결론
 function deleteSheet_(kind){
   if(kind==='ethics')return sheet_();
   if(kind==='hall')return book_().getSheetByName('환각 탐정');
+  if(kind==='principle')return book_().getSheetByName('AI 사용 원칙');
   throw Error('잘못된 실습 구분입니다.');
 }
 function deleteRecords(password,kind,snapshot,indices,mode,confirmation){
@@ -41,7 +42,7 @@ function deleteRecords(password,kind,snapshot,indices,mode,confirmation){
   if(!Array.isArray(snapshot)||!Array.isArray(indices))throw Error('삭제 대상이 올바르지 않습니다.');
   const lock=LockService.getScriptLock();lock.waitLock(10000);
   try{
-    const sh=deleteSheet_(kind),headers=kind==='hall'?HALL_HEADERS:ETHICS_HEADERS;
+    const sh=deleteSheet_(kind),headers=kind==='hall'?HALL_HEADERS:kind==='principle'?PRINCIPLE_HEADERS:ETHICS_HEADERS;
     if(!sh||sh.getLastRow()<2)throw Error('삭제할 데이터가 없습니다.');
     const current=sh.getDataRange().getDisplayValues();
     if(JSON.stringify(current[0])!==JSON.stringify(headers))throw Error('시트 제목 행이 예상과 다릅니다. 삭제를 중단했습니다.');
@@ -51,7 +52,7 @@ function deleteRecords(password,kind,snapshot,indices,mode,confirmation){
     // 삭제 전 전체 실습 데이터를 비공개 Drive CSV로 자동 백업.
     const quote=v=>{v=String(v);if(/^\s*[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
     const csv='\ufeff'+current.map(row=>row.map(quote).join(',')).join('\r\n');
-    const name='AI_'+(kind==='hall'?'환각탐정':'윤리딜레마')+'_삭제전백업_'+Utilities.formatDate(new Date(),'Asia/Seoul','yyyyMMdd_HHmmss')+'_'+Utilities.getUuid().slice(0,8)+'.csv';
+    const name='AI_'+(kind==='hall'?'환각탐정':kind==='principle'?'AI사용원칙':'윤리딜레마')+'_삭제전백업_'+Utilities.formatDate(new Date(),'Asia/Seoul','yyyyMMdd_HHmmss')+'_'+Utilities.getUuid().slice(0,8)+'.csv';
     const backup=DriveApp.createFile(Utilities.newBlob(csv,'text/csv',name));
     // 행 이동으로 다른 자료가 삭제되지 않도록 아래에서 위로 연속 구간 삭제.
     chosen.sort((a,b)=>b-a);
@@ -64,3 +65,24 @@ function deleteRecords(password,kind,snapshot,indices,mode,confirmation){
 
 // 편집기에서 실행: Drive 접근 권한 확인만 수행, 파일 생성/삭제 없음.
 function authorizeBackup_(){console.log('백업용 Drive 접근 확인: '+DriveApp.getRootFolder().getName());}
+
+const PRINCIPLE_HEADERS=['시간','학년','반','모둠','윤리 쟁점','토론 결론과 대안','WHEN','DO',"DON'T",'AI 사용 원칙','점검 결과'];
+const PRINCIPLE_ISSUES=['학업윤리','딥페이크','저작권','개인정보','편향과 차별','허위정보'];
+function principleSheet_(){
+  const s=book_();let sh=s.getSheetByName('AI 사용 원칙');
+  if(!sh){sh=s.insertSheet('AI 사용 원칙');}
+  if(!sh.getLastRow()){sh.appendRow(PRINCIPLE_HEADERS);sh.setFrozenRows(1);}
+  else if(JSON.stringify(sh.getRange(1,1,1,PRINCIPLE_HEADERS.length).getDisplayValues()[0])!==JSON.stringify(PRINCIPLE_HEADERS))throw Error('AI 사용 원칙 시트 제목 행을 확인하세요.');
+  return sh;
+}
+function principleSentence_(d){
+  const clean=v=>v.trim().replace(/[.,。,\s]+$/g,'');
+  return '우리는 '+clean(d.when)+', '+clean(d.doAction)+', '+clean(d.dont)+'.';
+}
+function submitPrinciple(d){
+  const keys=['grade','classroom','group','issue','conclusion','when','doAction','dont'];
+  if(!d||!keys.every(k=>typeof d[k]==='string'&&d[k].trim()&&d[k].length<=3000)||!['1','2','3'].includes(d.grade)||!/^\d{1,2}$/.test(d.classroom)||!/^\d{1,2}$/.test(d.group)||!PRINCIPLE_ISSUES.includes(d.issue)||!Array.isArray(d.checks)||d.checks.length!==4||!d.checks.every(x=>x===true))throw Error('모둠 정보, 작성 항목과 네 가지 점검을 확인하세요.');
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{const sh=principleSheet_();sh.appendRow([new Date(),...keys.map(k=>safeText_(d[k])),safeText_(principleSentence_(d)),'4/4']);SpreadsheetApp.flush();return 'AI 사용 원칙 제출 완료';}finally{lock.releaseLock();}
+}
+function resultsPrinciple(password){auth_(password);const sh=book_().getSheetByName('AI 사용 원칙');return sh&&sh.getLastRow()?sh.getDataRange().getDisplayValues():[PRINCIPLE_HEADERS];}
