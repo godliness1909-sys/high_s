@@ -86,3 +86,51 @@ function submitPrinciple(d){
   try{const sh=principleSheet_();sh.appendRow([new Date(),...keys.map(k=>safeText_(d[k])),safeText_(principleSentence_(d)),'4/4']);SpreadsheetApp.flush();return 'AI 사용 원칙 제출 완료';}finally{lock.releaseLock();}
 }
 function resultsPrinciple(password){auth_(password);const sh=book_().getSheetByName('AI 사용 원칙');return sh&&sh.getLastRow()?sh.getDataRange().getDisplayValues():[PRINCIPLE_HEADERS];}
+
+// 학급별 공용 타이머. 학생은 시간 정보만 읽을 수 있고 변경은 관리자 인증 필수.
+function timerClass_(grade,room){
+  if(!['1','2','3'].includes(String(grade))||!/^\d{1,2}$/.test(String(room))||Number(room)<1)throw Error('학년과 반을 확인하세요.');
+  return 'TIMER_V1_'+String(grade)+'_'+Number(room);
+}
+function timerState_(key,now){
+  const raw=P.getProperty(key);let s=raw?JSON.parse(raw):{revision:'',activity:'hall',duration:900000,remaining:900000,end:0,status:'idle',groups:0,startedAt:0};
+  if(s.status==='running'&&s.end<=now)s=Object.assign({},s,{status:'ended',remaining:0,end:0});
+  return s;
+}
+function getClassTimer(grade,room){
+  const key=timerClass_(grade,room),now=Date.now(),s=timerState_(key,now);
+  return Object.assign({},s,{serverNow:now});
+}
+function updateClassTimer(password,grade,room,request){
+  auth_(password);const key=timerClass_(grade,room);
+  if(!request||typeof request!=='object')throw Error('타이머 요청을 확인하세요.');
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const now=Date.now(),s=timerState_(key,now),action=request.action;
+    if(request.revision!==s.revision)throw Error('다른 관리자에서 시간이 변경되었습니다. 다시 조회하세요.');
+    let remaining=s.status==='running'?Math.max(0,s.end-now):s.remaining;
+    if(action==='configure'){
+      if(!['hall','ethics','presentation','principle','custom'].includes(request.activity)||!Number.isInteger(request.seconds)||request.seconds<1||request.seconds>5940)throw Error('활동과 시간을 확인하세요.');
+      s.activity=request.activity;s.duration=request.seconds*1000;s.remaining=s.duration;s.end=0;s.status='idle';s.startedAt=0;
+    }else if(action==='start'){
+      if(s.status==='running'||remaining<=0)throw Error('초기화 또는 시간 설정 후 시작하세요.');
+      s.remaining=remaining;s.end=now+remaining;s.status='running';if(!s.startedAt)s.startedAt=now;
+    }else if(action==='pause'){
+      if(s.status!=='running')throw Error('진행 중인 타이머가 없습니다.');
+      s.remaining=remaining;s.end=0;s.status='paused';
+    }else if(action==='reset'){
+      s.remaining=s.duration;s.end=0;s.status='idle';s.startedAt=0;
+    }else if(action==='add'){
+      if(![30,60].includes(request.seconds)||remaining+request.seconds*1000>5940000)throw Error('추가 시간을 확인하세요.');
+      const add=request.seconds*1000;s.remaining=remaining+add;s.duration=Math.max(s.duration,s.remaining);
+      if(s.status==='running')s.end=now+s.remaining;else if(s.status==='ended'){s.status='paused';s.end=0;}
+    }else if(action==='groups'){
+      if(!Number.isInteger(request.groups)||request.groups<0||request.groups>99)throw Error('모둠 수는 0~99 사이입니다.');
+      s.groups=request.groups;
+    }else if(action==='release'){
+      s.status='idle';s.end=0;s.remaining=s.duration;s.startedAt=0;
+    }else throw Error('지원하지 않는 타이머 명령입니다.');
+    s.revision=Utilities.getUuid();P.setProperty(key,JSON.stringify(s));
+    return Object.assign({},s,{serverNow:Date.now()});
+  }finally{lock.releaseLock();}
+}
