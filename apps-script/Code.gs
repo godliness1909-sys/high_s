@@ -1,0 +1,6 @@
+const P=PropertiesService.getScriptProperties();
+function setup(){const s=SpreadsheetApp.create('AI 윤리 토론 결과');s.getSheets()[0].appendRow(['시간','학년','반','모둠','카드','쟁점','결론','근거1','근거2','대안','원칙']);P.setProperty('SHEET',s.getId());P.setProperty('ADMIN',Utilities.getUuid()+Utilities.getUuid());console.log('관리자 비밀번호: '+P.getProperty('ADMIN'));console.log(s.getUrl());}
+function doGet(){return HtmlService.createHtmlOutputFromFile('Index').setTitle('AI 윤리 딜레마 토론 활동지');}
+function sheet_(){return SpreadsheetApp.openById(P.getProperty('SHEET')).getSheets()[0];}
+function submit(d){const keys=['grade','classroom','group','card','issue','decision','reason1','reason2','alternative','principle'];if(!d||!keys.every(k=>typeof d[k]==='string'&&d[k].trim()&&d[k].length<=3000)||!['1','2','3'].includes(d.grade)||!['A','B','C','D'].includes(d.card)||!['허용','조건부 허용','금지'].includes(d.decision)||!/^\d{1,2}$/.test(d.classroom)||!/^\d{1,2}$/.test(d.group))throw Error('입력값을 확인하세요.');const l=LockService.getScriptLock();l.waitLock(10000);try{sheet_().appendRow([new Date(),...keys.map(k=>"'"+d[k].trim())]);SpreadsheetApp.flush();return '제출 완료';}finally{l.releaseLock();}}
+function results(password){if(!P.getProperty('ADMIN')||password!==P.getProperty('ADMIN'))throw Error('관리자 인증 실패');return sheet_().getDataRange().getDisplayValues();}
