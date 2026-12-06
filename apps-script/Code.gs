@@ -34,6 +34,7 @@ function deleteSheet_(kind){
   if(kind==='ethics')return sheet_();
   if(kind==='hall')return book_().getSheetByName('환각 탐정');
   if(kind==='principle')return book_().getSheetByName('AI 사용 원칙');
+  if(kind==='prompt')return book_().getSheetByName('프롬프트 비교 실험');
   throw Error('잘못된 실습 구분입니다.');
 }
 function deleteRecords(password,kind,snapshot,indices,mode,confirmation){
@@ -42,7 +43,7 @@ function deleteRecords(password,kind,snapshot,indices,mode,confirmation){
   if(!Array.isArray(snapshot)||!Array.isArray(indices))throw Error('삭제 대상이 올바르지 않습니다.');
   const lock=LockService.getScriptLock();lock.waitLock(10000);
   try{
-    const sh=deleteSheet_(kind),headers=kind==='hall'?HALL_HEADERS:kind==='principle'?PRINCIPLE_HEADERS:ETHICS_HEADERS;
+    const sh=deleteSheet_(kind),headers=kind==='hall'?HALL_HEADERS:kind==='principle'?PRINCIPLE_HEADERS:kind==='prompt'?PROMPT_HEADERS:ETHICS_HEADERS;
     if(!sh||sh.getLastRow()<2)throw Error('삭제할 데이터가 없습니다.');
     const current=sh.getDataRange().getDisplayValues();
     if(JSON.stringify(current[0])!==JSON.stringify(headers))throw Error('시트 제목 행이 예상과 다릅니다. 삭제를 중단했습니다.');
@@ -52,7 +53,7 @@ function deleteRecords(password,kind,snapshot,indices,mode,confirmation){
     // 삭제 전 전체 실습 데이터를 비공개 Drive CSV로 자동 백업.
     const quote=v=>{v=String(v);if(/^\s*[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
     const csv='\ufeff'+current.map(row=>row.map(quote).join(',')).join('\r\n');
-    const name='AI_'+(kind==='hall'?'환각탐정':kind==='principle'?'AI사용원칙':'윤리딜레마')+'_삭제전백업_'+Utilities.formatDate(new Date(),'Asia/Seoul','yyyyMMdd_HHmmss')+'_'+Utilities.getUuid().slice(0,8)+'.csv';
+    const name='AI_'+(kind==='hall'?'환각탐정':kind==='principle'?'AI사용원칙':kind==='prompt'?'프롬프트비교':'윤리딜레마')+'_삭제전백업_'+Utilities.formatDate(new Date(),'Asia/Seoul','yyyyMMdd_HHmmss')+'_'+Utilities.getUuid().slice(0,8)+'.csv';
     const backup=DriveApp.createFile(Utilities.newBlob(csv,'text/csv',name));
     // 행 이동으로 다른 자료가 삭제되지 않도록 아래에서 위로 연속 구간 삭제.
     chosen.sort((a,b)=>b-a);
@@ -110,7 +111,7 @@ function updateClassTimer(password,grade,room,request){
     if(request.revision!==s.revision)throw Error('다른 관리자에서 시간이 변경되었습니다. 다시 조회하세요.');
     let remaining=s.status==='running'?Math.max(0,s.end-now):s.remaining;
     if(action==='configure'){
-      if(!['hall','ethics','presentation','principle','custom'].includes(request.activity)||!Number.isInteger(request.seconds)||request.seconds<1||request.seconds>5940)throw Error('활동과 시간을 확인하세요.');
+      if(!['hall','ethics','presentation','principle','prompt','custom'].includes(request.activity)||!Number.isInteger(request.seconds)||request.seconds<1||request.seconds>5940)throw Error('활동과 시간을 확인하세요.');
       s.activity=request.activity;s.duration=request.seconds*1000;s.remaining=s.duration;s.end=0;s.status='idle';s.startedAt=0;
     }else if(action==='start'){
       if(s.status==='running'||remaining<=0)throw Error('초기화 또는 시간 설정 후 시작하세요.');
@@ -134,3 +135,24 @@ function updateClassTimer(password,grade,room,request){
     return Object.assign({},s,{serverNow:Date.now()});
   }finally{lock.releaseLock();}
 }
+
+// 실습 ④: 기존 시트 및 설정과 분리. 점수와 합계는 서버에서 검증·계산.
+const PROMPT_HEADERS=['시간','학년','반','모둠','주제','AI 서비스','첫 질문','첫 답변','역할','맥락','과제','조건','형식','완성 프롬프트','두 번째 답변','첫 구체성','첫 맞춤도','첫 활용성','둘째 구체성','둘째 맞춤도','둘째 활용성','첫 총점','둘째 총점','점수 변화','비교 분석','도전 제외 요소','도전 결과','모둠 대표 사례'];
+const PROMPT_TOPICS=['공부법','진로','동아리 홍보 문구','여행 계획'];
+function promptSheet_(){
+ const s=book_();let sh=s.getSheetByName('프롬프트 비교 실험');
+ if(!sh)sh=s.insertSheet('프롬프트 비교 실험');
+ if(!sh.getLastRow()){sh.appendRow(PROMPT_HEADERS);sh.setFrozenRows(1);}
+ else if(JSON.stringify(sh.getRange(1,1,1,PROMPT_HEADERS.length).getDisplayValues()[0])!==JSON.stringify(PROMPT_HEADERS))throw Error('프롬프트 비교 실험 시트 제목 행을 확인하세요.');
+ return sh;
+}
+function submitPrompt(d){
+ const valid=(v,max)=>typeof v==='string'&&v.trim()&&v.length<=max;
+ const scores=a=>Array.isArray(a)&&a.length===3&&a.every(n=>Number.isInteger(n)&&n>=1&&n<=5);
+ if(!d||!['1','2','3'].includes(d.grade)||typeof d.classroom!=='string'||typeof d.group!=='string'||!/^\d{1,2}$/.test(d.classroom)||!/^\d{1,2}$/.test(d.group)||Number(d.classroom)<1||Number(d.group)<1||!PROMPT_TOPICS.includes(d.topic)||!['ChatGPT','Gemini','뤼튼','학교 지정 AI','기타'].includes(d.service)||!valid(d.first,3000)||!valid(d.answerA,12000)||!valid(d.answerB,12000)||!Array.isArray(d.parts)||d.parts.length!==5||!d.parts.every(v=>valid(v,3000))||!scores(d.a)||!scores(d.b)||!valid(d.review,3000)||typeof d.representative!=='boolean'||d.fair!==true)throw Error('모둠 정보, 두 답변, 5요소, 평가 및 실험 규칙을 확인하세요.');
+ if(!['','역할','맥락','과제','조건','형식'].includes(d.challenge)||typeof d.challengeResult!=='string'||d.challengeResult.length>3000||Boolean(d.challenge)!==Boolean(d.challengeResult.trim()))throw Error('선택 도전 과제의 제외 요소와 결과를 함께 입력하세요.');
+ const a=d.a.reduce((x,y)=>x+y,0),b=d.b.reduce((x,y)=>x+y,0),textFields=[d.grade,String(Number(d.classroom)),String(Number(d.group)),d.topic,d.service,d.first,d.answerA,...d.parts,d.parts.map(v=>v.trim()).join('\n'),d.answerB];
+ const lock=LockService.getScriptLock();lock.waitLock(10000);
+ try{promptSheet_().appendRow([new Date(),...textFields.map(safeText_),...d.a,...d.b,a,b,b-a,...[d.review,d.challenge,d.challengeResult,d.representative?'선정':'미선정'].map(safeText_)]);SpreadsheetApp.flush();return '프롬프트 비교 실험 제출 완료';}finally{lock.releaseLock();}
+}
+function resultsPrompt(password){auth_(password);const sh=book_().getSheetByName('프롬프트 비교 실험');return sh&&sh.getLastRow()?sh.getDataRange().getDisplayValues():[PROMPT_HEADERS];}
