@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI 역량강화 실습 플랫폼</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f1f4f8;color:#172c48;font:16px/1.65 system-ui,sans-serif}header{background:#142b47;color:white;padding:34px max(5%,calc((100% - 1000px)/2));border-bottom:5px solid #c5a05b}header small{color:#e7c77e;letter-spacing:2px}h1{font-size:clamp(25px,4vw,40px);margin:8px 0}main{max-width:1000px;margin:24px auto;padding:0 16px}section{background:white;border:1px solid #dbe2eb;border-radius:15px;padding:24px;margin:16px 0;box-shadow:0 4px 16px #142b4709}h2{font-size:21px;margin:0 0 16px}h3{margin:10px 0}label{display:block;font-weight:650;margin:12px 0 4px}input,textarea,select{font:inherit;width:100%;padding:10px;border:1px solid #abb9ca;border-radius:8px;color:#142b47;background:white}textarea{min-height:85px;resize:vertical}button{font:inherit;font-weight:650;background:#142b47;color:white;border:0;border-radius:8px;padding:10px 16px;cursor:pointer}button.secondary{background:#e8edf4;color:#142b47}button.gold{background:#c5a05b;color:#142b47}button:disabled{opacity:.5;cursor:wait}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.tile{padding:15px;border:1px solid #dbe2eb;border-radius:10px;background:#f8fafc}.cards button{background:white;color:#142b47;border:2px solid #dbe2eb;text-align:left;min-height:85px}.cards button[aria-pressed=true]{border-color:#b78b3f;background:#fff7e7}.muted{color:#51637a;font-size:14px}.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.timer{font-size:44px;font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:2px}.choice{display:flex;gap:14px;flex-wrap:wrap}.choice label{border:1px solid #abb9ca;padding:8px 14px;border-radius:8px}.choice input{width:auto}.note{border-left:4px solid #c5a05b;background:#faf5e9;padding:12px 16px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #dbe2eb;padding:8px;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}th{background:#142b47;color:white}.scroll{overflow:auto}.bar{height:12px;background:#c5a05b;border-radius:8px}.status{font-weight:bold;white-space:pre-wrap}footer{text-align:center;padding:20px;color:#51637a}[hidden]{display:none!important}.actions button[aria-current="page"]{background:#142b47;color:white}.question-copy{white-space:pre-wrap;overflow-wrap:anywhere}.recordFields{margin-top:10px}@media print{header{color:#142b47;background:white}button,.no-print,footer,#admin{display:none!important}section{box-shadow:none;break-inside:avoid}body{background:white}textarea{field-sizing:content;min-height:40px}main{margin:0}}
-</style></head><body><header><small>AI 역량강화 프로그램 · 1일차</small><h1>AI 역량강화 실습 플랫폼</h1>탐구하기 · 검증하기 · 토론하기 · 실천하기</header><main><div class="actions no-print"><button id="hallTab">실습 ① 환각 탐정</button><button id="studentTab" class="secondary">실습 ② 윤리 딜레마</button><button id="adminTab" class="secondary">강사용 관리자</button></div><div id="hall" hidden><form id="hallForm">
+.danger{background:#a52c30;color:#fff}.danger-outline{background:#fff;color:#a52c30;border:1px solid #a52c30}.deleteTools{margin:12px 0;padding:12px;border:1px solid #e1c4c5;border-radius:9px;background:#fff9f9}dialog{max-width:min(540px,94vw);border:1px solid #dbe2eb;border-radius:14px;padding:24px;color:#142b47}dialog::backdrop{background:#142b4777}#deleteSummary{white-space:pre-wrap}button:disabled{cursor:not-allowed}</style></head><body><header><small>AI 역량강화 프로그램 · 1일차</small><h1>AI 역량강화 실습 플랫폼</h1>탐구하기 · 검증하기 · 토론하기 · 실천하기</header><main><div class="actions no-print"><button id="hallTab">실습 ① 환각 탐정</button><button id="studentTab" class="secondary">실습 ② 윤리 딜레마</button><button id="adminTab" class="secondary">강사용 관리자</button></div><div id="hall" hidden><form id="hallForm">
 <section><h2>실습 ① 환각 탐정 기록지</h2><p class="note">함정 질문 두 가지를 AI에 입력하고 답변을 검증하세요. 빠르게 끝낸 모둠은 직접 만든 함정 질문에도 도전하세요. AI의 답을 그대로 믿지 말고 출처를 확인하세요.</p><div class="grid"><div><label for="hg">학년</label><select id="hg" required><option value="">선택</option><option>1</option><option>2</option><option>3</option></select></div><div><label for="hc">반</label><input id="hc" required pattern="[0-9]{1,2}" inputmode="numeric"></div><div><label for="hm">모둠 번호</label><input id="hm" required pattern="[0-9]{1,2}" inputmode="numeric"></div><div><label for="hs">AI 서비스</label><select id="hs" required><option value="">선택</option><option>ChatGPT</option><option>Claude</option><option>Gemini</option><option>기타</option></select></div></div><p class="muted">학생 이름, 학번, 연락처 등 개인정보를 입력하지 마세요.</p></section>
 <section class="no-print"><h2>실습 타이머 · 15분</h2><div class="timer" id="hallClock" aria-live="off">15:00</div><div class="actions"><button type="button" id="hallStart">시작</button><button type="button" id="hallPause" class="secondary">일시정지</button><button type="button" id="hallReset" class="secondary">초기화</button></div><p class="muted">AI 서비스는 별도의 브라우저 탭에서 이용하세요. <a target="_blank" rel="noopener noreferrer" href="https://chatgpt.com/">ChatGPT</a> · <a target="_blank" rel="noopener noreferrer" href="https://claude.ai/">Claude</a> · <a target="_blank" rel="noopener noreferrer" href="https://gemini.google.com/">Gemini</a></p></section>
 <div id="hallRecords"></div>
@@ -44,5 +44,75 @@ function hallLoad(){if(!online||$('admin').hidden)return;const pass=$('password'
 const originalLoad=load;load=function(){originalLoad();hallLoad()};$('login').onclick=load;
 $('hallCsv').onclick=()=>{const safe=v=>{v=String(v);if(/^\s*[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};const csv='\ufeff'+hallRows.map(r=>r.map(safe).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='AI_환각탐정_결과.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 showTab('hall');
+
+
+// 관리자 데이터 관리: 필터 결과의 원본 행 번호를 유지하고 서버에서 스냅샷을 재검증합니다.
+const deleteState={ethics:{selected:new Set(),stamp:''},hall:{selected:new Set(),stamp:''}};
+let deleteBusy=false;
+function dataset(kind){return kind==='hall'?hallRows:rows}
+function tableFor(kind){return $(kind==='hall'?'hallTable':'table')}
+function filteredIndices(kind){
+ const data=dataset(kind);return data.map((r,i)=>i).filter(i=>i>0&&(kind==='hall'?(!$('hallFilter').value||data[i][10]===$('hallFilter').value)&&(!$('hallGroupFilter').value.trim()||[data[i][1],data[i][2],data[i][3]].join('-').includes($('hallGroupFilter').value.trim())):(!$('filter').value||data[i][4]===$('filter').value)));
+}
+function syncSelection(kind){const s=deleteState[kind],stamp=JSON.stringify(dataset(kind));if(stamp!==s.stamp){s.selected.clear();s.stamp=stamp}}
+function updateDeleteControls(kind){const s=deleteState[kind],n=s.selected.size,vis=filteredIndices(kind);$(kind+'DeleteCount').textContent='선택 '+n+'건';$(kind+'DeleteSelected').disabled=deleteBusy||!n;$(kind+'DeleteAll').disabled=deleteBusy||dataset(kind).length<=1;$(kind+'SelectVisible').checked=vis.length>0&&vis.every(i=>s.selected.has(i));$(kind+'SelectVisible').indeterminate=vis.some(i=>s.selected.has(i))&&!$(kind+'SelectVisible').checked;$(kind+'SelectVisible').disabled=deleteBusy||!vis.length;}
+function makeButton(label,fn,cls){const b=document.createElement('button');b.type='button';b.className=cls||'secondary';b.textContent=label;b.onclick=fn;return b}
+function decorateDelete(kind){
+ syncSelection(kind);const tbl=tableFor(kind),data=dataset(kind),vis=filteredIndices(kind),s=deleteState[kind];if(!tbl.rows.length)return;
+ const h=tbl.rows[0],first=document.createElement('th');first.textContent='선택';h.prepend(first);const last=document.createElement('th');last.textContent='관리';h.append(last);
+ vis.forEach((idx,j)=>{const tr=tbl.rows[j+1];if(!tr)return;const td=document.createElement('td'),check=document.createElement('input');check.type='checkbox';check.style.width='auto';check.checked=s.selected.has(idx);check.disabled=deleteBusy;check.setAttribute('aria-label','기록 '+idx+' 선택');check.onchange=()=>{if(check.checked)s.selected.add(idx);else s.selected.delete(idx);updateDeleteControls(kind)};td.append(check);tr.prepend(td);const action=document.createElement('td'),b=makeButton('삭제',()=>requestDeletion(kind,[idx],false),'danger');b.disabled=deleteBusy;action.append(b);tr.append(action)});
+ updateDeleteControls(kind);
+}
+function renderDelete(kind){if(kind==='hall')renderHall();else render()}
+for(const kind of ['ethics','hall']){
+ const host=document.createElement('div');host.className='deleteTools no-print';host.innerHTML='<div class="actions"><label style="margin:0"><input style="width:auto" type="checkbox" id="'+kind+'SelectVisible"> 현재 표시된 기록 전체 선택</label><span id="'+kind+'DeleteCount" class="muted">선택 0건</span></div><div class="actions" style="margin-top:8px"><button type="button" id="'+kind+'DeleteSelected" class="danger" disabled>선택 삭제</button><button type="button" id="'+kind+'DeleteAll" class="danger-outline" disabled>실습 전체 초기화</button></div><p class="muted">삭제 전 해당 실습의 전체 CSV를 내 Google Drive에 자동 백업합니다. 전체 초기화는 필터와 관계없이 이 실습의 모든 기록을 삭제합니다.</p>';
+ const tbl=tableFor(kind);tbl.parentElement.before(host);
+ $(kind+'SelectVisible').onchange=()=>{const s=deleteState[kind];filteredIndices(kind).forEach(i=>{$(kind+'SelectVisible').checked?s.selected.add(i):s.selected.delete(i)});renderDelete(kind)};
+ $(kind+'DeleteSelected').onclick=()=>requestDeletion(kind,Array.from(deleteState[kind].selected),false);
+ $(kind+'DeleteAll').onclick=()=>requestDeletion(kind,[],true);
+}
+const previousRender=render,previousRenderHall=renderHall;
+render=function(){previousRender();decorateDelete('ethics')};
+renderHall=function(){previousRenderHall();decorateDelete('hall')};
+$('filter').onchange=render;$('hallFilter').onchange=renderHall;$('hallGroupFilter').oninput=renderHall;
+const previousLogout=logout;logout=function(){previousLogout();for(const s of Object.values(deleteState)){s.selected.clear();s.stamp=''}};
+$('logout').onclick=logout;
+const previousLoad=load;
+load=function(){if(deleteBusy||Object.values(deleteState).some(s=>s.selected.size))return;previousLoad()};
+$('login').onclick=()=>{if(deleteBusy)return;for(const s of Object.values(deleteState))s.selected.clear();load()};
+const dialog=document.createElement('dialog');dialog.id='deleteDialog';dialog.innerHTML='<h2>데이터 삭제 확인</h2><p id="deleteSummary"></p><p class="note">삭제 전 전체 CSV가 내 Google Drive에 자동 저장됩니다. 기존 관리자 비밀번호, 시트 제목 행 및 다른 실습 데이터는 유지됩니다.</p><label for="deleteConfirm">확인 문구 입력</label><input id="deleteConfirm" autocomplete="off"><div class="actions" style="margin-top:16px"><button type="button" id="deleteCancel" class="secondary">취소</button><button type="button" id="deleteExecute" class="danger" disabled>삭제 실행</button></div>';document.body.append(dialog);
+let pendingDelete=null;
+function requestDeletion(kind,indices,all){
+ if(deleteBusy||!online||!$('password').value||$('admin').hidden)return;
+ const snapshot=dataset(kind).map(r=>r.slice());if(snapshot.length<=1)return;
+ const selected=all?Array.from({length:snapshot.length-1},(_,i)=>i+1):Array.from(new Set(indices)).sort((a,b)=>a-b);
+ if(!selected.length)return;
+ pendingDelete={kind,indices:selected,snapshot,mode:all?'all':'selected',word:all?'전체 초기화':'삭제'};
+ const details=selected.slice(0,6).map(i=>{const r=snapshot[i];return r[1]+'학년 '+r[2]+'반 '+r[3]+'모둠 / '+(kind==='hall'?'질문 '+r[5]:'카드 '+r[4])}).join('\n');
+ $('deleteSummary').textContent=(kind==='hall'?'실습 ① 환각 탐정':'실습 ② 윤리 딜레마')+' · '+selected.length+'건 '+(all?'전체 초기화':'삭제')+'\n'+details+(selected.length>6?'\n외 '+(selected.length-6)+'건':'');
+ $('deleteConfirm').value='';$('deleteConfirm').placeholder=pendingDelete.word;$('deleteExecute').disabled=true;
+ deleteBusy=true;seq++;hallSeq++;dialog.showModal();
+}
+$('deleteConfirm').oninput=()=>{$('deleteExecute').disabled=!pendingDelete||$('deleteConfirm').value!==pendingDelete.word};
+function cancelDeletion(){if(dialog.open)dialog.close();pendingDelete=null;deleteBusy=false;for(const kind of ['ethics','hall'])if(dataset(kind).length)renderDelete(kind)}
+$('deleteCancel').onclick=cancelDeletion;dialog.oncancel=e=>{e.preventDefault();cancelDeletion()};
+$('deleteExecute').onclick=()=>{
+ const p=pendingDelete,pass=$('password').value;if(!p||$('deleteConfirm').value!==p.word||!pass)return;
+ dialog.close();pendingDelete=null;$('adminStatus').textContent='백업 및 삭제 처리 중…';$('login').disabled=true;$('logout').disabled=true;
+ google.script.run.withSuccessHandler(result=>{
+  deleteBusy=false;$('login').disabled=false;$('logout').disabled=false;
+  for(const s of Object.values(deleteState)){s.selected.clear();s.stamp=''}
+  if($('admin').hidden||$('password').value!==pass)return;
+  const status=$('deleteOutcome');status.replaceChildren(document.createTextNode(result.deleted+'건 삭제 완료. 백업: '+result.backupName+' '));
+  const a=document.createElement('a');a.href=result.backupUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Drive 백업 열기';status.append(a);load();
+ }).withFailureHandler(e=>{
+  deleteBusy=false;$('login').disabled=false;$('logout').disabled=false;
+  for(const s of Object.values(deleteState)){s.selected.clear();s.stamp=''}
+  if($('admin').hidden||$('password').value!==pass)return;
+  $('deleteOutcome').textContent='삭제 처리 오류: '+e.message+' (이미 일부 행이 삭제되었을 수 있으므로 새로고침하여 확인하세요.)';load();
+ }).deleteRecords(pass,p.kind,p.snapshot,p.indices,p.mode,p.word);
+};
+const outcome=document.createElement('p');outcome.id='deleteOutcome';outcome.className='status';outcome.setAttribute('role','status');$('adminStatus').after(outcome);
+const lastLogout=logout;logout=function(){lastLogout();outcome.replaceChildren()};$('logout').onclick=logout;
 
 </script></body></html>
