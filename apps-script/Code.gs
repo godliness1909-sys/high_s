@@ -19,13 +19,13 @@ function submitHall(d){
     if(i<2){if(!Object.prototype.hasOwnProperty.call(prompts,r.number)||r.question!==prompts[r.number]||seen.has(r.number))throw Error('서로 다른 함정 질문 두 개를 선택하세요.');seen.add(r.number);}else if(r.number!=='직접 제작')throw Error('직접 만든 질문을 확인하세요.');
   });
   const lock=LockService.getScriptLock();lock.waitLock(10000);
-  try{const sh=hallSheet_(),id=Utilities.getUuid(),now=new Date();const values=d.records.map(r=>[now,...[d.grade,d.classroom,d.group,d.service,r.number,r.question,r.answer,r.source,r.change,r.verdict,id].map(safeText_)]);sh.getRange(sh.getLastRow()+1,1,values.length,HALL_HEADERS.length).setValues(values);SpreadsheetApp.flush();return '환각 탐정 기록 제출 완료 ('+values.length+'건)';}finally{lock.releaseLock();}
+  try{const sh=hallSheet_(),id=Utilities.getUuid(),now=new Date();const existing=sh.getLastRow()>1?sh.getRange(2,1,sh.getLastRow()-1,HALL_HEADERS.length).getDisplayValues():[];const values=d.records.map(r=>[d.grade,String(Number(d.classroom)),String(Number(d.group)),d.service,r.number,r.question,r.answer,r.source,r.change,r.verdict]).filter(v=>!reportDuplicate_(existing,v,true)).map(v=>[now,...v.map(safeText_),safeText_(id)]);if(!values.length)return '이미 동일한 환각 탐정 기록이 제출되었습니다. 추가 저장하지 않았습니다.';sh.getRange(sh.getLastRow()+1,1,values.length,HALL_HEADERS.length).setValues(values);SpreadsheetApp.flush();return '환각 탐정 기록 제출 완료 (새 기록 '+values.length+'건, 동일 기록 '+(d.records.length-values.length)+'건 제외)';}finally{lock.releaseLock();}
 }
 function resultsHall(password){auth_(password);const sh=book_().getSheetByName('환각 탐정');return sh&&sh.getLastRow()?sh.getDataRange().getDisplayValues():[HALL_HEADERS];}
 
 function doGet(){return HtmlService.createHtmlOutputFromFile('Index').setTitle('AI 역량강화 실습 플랫폼');}
 function sheet_(){return book_().getSheets()[0];}
-function submit(d){const keys=['grade','classroom','group','card','issue','decision','reason1','reason2','alternative','principle'];if(!d||!keys.filter(k=>k!=='principle').every(k=>typeof d[k]==='string'&&d[k].trim()&&d[k].length<=3000)||!['1','2','3'].includes(d.grade)||!['A','B','C','D'].includes(d.card)||!['허용','조건부 허용','금지'].includes(d.decision)||!/^\d{1,2}$/.test(d.classroom)||!/^\d{1,2}$/.test(d.group))throw Error('입력값을 확인하세요.');const l=LockService.getScriptLock();l.waitLock(10000);try{sheet_().appendRow([new Date(),...keys.map(k=>safeText_(k==='principle'?(typeof d[k]==='string'?d[k].slice(0,3000):''):d[k]))]);SpreadsheetApp.flush();return '제출 완료';}finally{l.releaseLock();}}
+function submit(d){const keys=['grade','classroom','group','card','issue','decision','reason1','reason2','alternative','principle'];if(!d||!keys.filter(k=>k!=='principle').every(k=>typeof d[k]==='string'&&d[k].trim()&&d[k].length<=3000)||!['1','2','3'].includes(d.grade)||!['A','B','C','D'].includes(d.card)||!['허용','조건부 허용','금지'].includes(d.decision)||!/^\d{1,2}$/.test(d.classroom)||!/^\d{1,2}$/.test(d.group))throw Error('입력값을 확인하세요.');const l=LockService.getScriptLock();l.waitLock(10000);try{const v=keys.map(k=>k==='principle'?(typeof d[k]==='string'?d[k].slice(0,3000):''):d[k]);return appendUniqueReport_(sheet_(),v,'제출 완료');}finally{l.releaseLock();}}
 function results(password){auth_(password);return sheet_().getDataRange().getDisplayValues();}
 
 // 관리자 삭제: 조회 시점 전체 스냅샷이 동일할 때만 실행. 학생 제출과 동일한 잠금 사용.
@@ -86,7 +86,7 @@ function submitPrinciple(d){
   const keys=['grade','classroom','group','issue','conclusion','when','doAction','dont'];
   if(!d||!keys.every(k=>typeof d[k]==='string'&&d[k].trim()&&d[k].length<=3000)||!['1','2','3'].includes(d.grade)||!/^\d{1,2}$/.test(d.classroom)||!/^\d{1,2}$/.test(d.group)||!PRINCIPLE_ISSUES.includes(d.issue)||!Array.isArray(d.checks)||d.checks.length!==4||!d.checks.every(x=>x===true))throw Error('모둠 정보, 작성 항목과 네 가지 점검을 확인하세요.');
   const lock=LockService.getScriptLock();lock.waitLock(10000);
-  try{const sh=principleSheet_();sh.appendRow([new Date(),...keys.map(k=>safeText_(d[k])),safeText_(principleSentence_(d)),'4/4']);SpreadsheetApp.flush();return 'AI 사용 원칙 제출 완료';}finally{lock.releaseLock();}
+  try{return appendUniqueReport_(principleSheet_(),[...keys.map(k=>d[k]),principleSentence_(d),'4/4'],'AI 사용 원칙 제출 완료');}finally{lock.releaseLock();}
 }
 function resultsPrinciple(password){auth_(password);const sh=book_().getSheetByName('AI 사용 원칙');return sh&&sh.getLastRow()?sh.getDataRange().getDisplayValues():[PRINCIPLE_HEADERS];}
 
@@ -155,7 +155,7 @@ function submitPrompt(d){
  if(!['','역할','맥락','과제','조건','형식'].includes(d.challenge)||typeof d.challengeResult!=='string'||d.challengeResult.length>3000||Boolean(d.challenge)!==Boolean(d.challengeResult.trim()))throw Error('선택 도전 과제의 제외 요소와 결과를 함께 입력하세요.');
  const a=d.a.reduce((x,y)=>x+y,0),b=d.b.reduce((x,y)=>x+y,0),textFields=[d.grade,String(Number(d.classroom)),String(Number(d.group)),d.topic,d.service,d.first,d.answerA,...d.parts,d.parts.map(v=>v.trim()).join('\n'),d.answerB];
  const lock=LockService.getScriptLock();lock.waitLock(10000);
- try{promptSheet_().appendRow([new Date(),...textFields.map(safeText_),...d.a,...d.b,a,b,b-a,...[d.review,d.challenge,d.challengeResult,d.representative?'선정':'미선정'].map(safeText_)]);SpreadsheetApp.flush();return '프롬프트 비교 실험 제출 완료';}finally{lock.releaseLock();}
+ try{return appendUniqueReport_(promptSheet_(),[...textFields,...d.a,...d.b,a,b,b-a,d.review,d.challenge,d.challengeResult,d.representative?'선정':'미선정'],'프롬프트 비교 실험 제출 완료');}finally{lock.releaseLock();}
 }
 function resultsPrompt(password){auth_(password);const sh=book_().getSheetByName('프롬프트 비교 실험');return sh&&sh.getLastRow()?sh.getDataRange().getDisplayValues():[PROMPT_HEADERS];}
 
@@ -173,7 +173,7 @@ function submitCareer(d){
  if(!d||!['1','2','3'].includes(d.grade)||!['classroom','group'].every(k=>typeof d[k]==='string'&&/^\d{1,2}$/.test(d[k])&&Number(d[k])>=1)||!['ChatGPT','Gemini','Claude','학교 지정 AI','기타'].includes(d.service)||!Array.isArray(d.parts)||d.parts.length!==5||!d.parts.every(v=>valid(v))||!keys.every(k=>valid(d[k]))||!valid(d.note,12000)||!/^https?:\/\/[^\s]+$/i.test(d.source)||!['일치','일부 차이','불일치','판단 보류'].includes(d.verdict)||d.fair!==true)throw Error('모둠 정보, 질문과 답변, 출처, 진로 노트 및 점검을 확인하세요.');
  const values=[d.grade,String(Number(d.classroom)),String(Number(d.group)),d.service,d.job,...d.parts,d.parts.map(v=>v.trim()).join('\n'),d.answer1,d.question2,d.answer2,d.question3,d.answer3,d.question4,d.answer4,d.claim,d.source,d.verification,d.verdict,d.question5,d.note,d.plan,'확인'];
  const lock=LockService.getScriptLock();lock.waitLock(10000);
- try{careerSheet_().appendRow([new Date(),...values.map(safeText_)]);SpreadsheetApp.flush();return '진로 탐색 노트 제출 완료';}finally{lock.releaseLock();}
+ try{return appendUniqueReport_(careerSheet_(),values,'진로 탐색 노트 제출 완료');}finally{lock.releaseLock();}
 }
 function resultsCareer(password){auth_(password);const sh=book_().getSheetByName('진로 탐색 대화');return sh&&sh.getLastRow()?sh.getDataRange().getDisplayValues():[CAREER_HEADERS];}
 
@@ -188,7 +188,7 @@ function exitSheet_(){
 function submitExit(d){
  if(!d||!['1','2','3'].includes(d.grade)||!['classroom','group'].every(k=>typeof d[k]==='string'&&/^\d{1,2}$/.test(d[k])&&Number(d[k])>=1)||!['surprise','habit'].every(k=>typeof d[k]==='string'&&d[k].trim()&&d[k].length<=1500))throw Error('모둠 정보와 두 성찰 문항을 확인하세요.');
  const lock=LockService.getScriptLock();lock.waitLock(10000);
- try{exitSheet_().appendRow([new Date(),...[d.grade,String(Number(d.classroom)),String(Number(d.group)),d.surprise,d.habit].map(safeText_)]);SpreadsheetApp.flush();return '1일차 출구 티켓 제출 완료';}finally{lock.releaseLock();}
+ try{return appendUniqueReport_(exitSheet_(),[d.grade,String(Number(d.classroom)),String(Number(d.group)),d.surprise,d.habit],'1일차 출구 티켓 제출 완료');}finally{lock.releaseLock();}
 }
 function resultsExit(password){auth_(password);const sh=book_().getSheetByName('1일차 출구 티켓');return sh&&sh.getLastRow()?sh.getDataRange().getDisplayValues():[EXIT_HEADERS];}
 
@@ -267,4 +267,27 @@ function reportReact(g,r,n,code,reportId,type){
  return reportWithLock_(()=>{const sh=reportMeta_(),map=reportReadMeta_(sh),id=reportCheck_(map,g,r,n,code),all=reportRecords_(),rec=all.find(x=>x.id===reportId);
  if(!rec||rec.owner===id||reportClass_(rec.owner)!==reportClass_(id)||!map.get('pub|'+reportId)?.value.enabled||!all.some(x=>x.owner===id&&x.kind===rec.kind))throw Error('공감할 수 없는 보고서입니다.');
  const key=reportId+'|'+id,old=map.get('react|'+key)?.value||{idea:false,help:false};old[type]=!old[type];reportSet_(sh,map,'react',key,old);return true;});
+}
+
+
+// 동일 번호의 최신 내용과 비교하며 실제 수정 제출은 새 이력으로 남긴다.
+// 반드시 기존 submit 함수의 스크립트 잠금 안에서 호출한다.
+function reportNormalizeValues_(values){
+ return values.map((v,i)=>i<3&&/^\d+$/.test(String(v).trim())?String(Number(v)):String(v==null?'':v).trim());
+}
+function reportDuplicate_(rows,values,hall){
+ const wanted=reportNormalizeValues_(values),owner=wanted.slice(0,3).join('-');
+ for(let i=rows.length-1;i>=0;i--){
+  const current=reportNormalizeValues_(rows[i].slice(1,hall?11:1+values.length));
+  if(current.slice(0,3).join('-')!==owner)continue;
+  if(hall&&(current[4]!==wanted[4]||(wanted[4]==='직접 제작'&&current[5]!==wanted[5])))continue;
+  return JSON.stringify(current)===JSON.stringify(wanted);
+ }
+ return false;
+}
+function appendUniqueReport_(sh,values,message){
+ const rows=sh.getLastRow()>1?sh.getRange(2,1,sh.getLastRow()-1,values.length+1).getDisplayValues():[];
+ if(reportDuplicate_(rows,values,false))return '이미 동일한 내용이 제출되었습니다. 추가 저장하지 않았습니다.';
+ const normalized=values.map((v,i)=>i<3?String(Number(v)):v);
+ sh.appendRow([new Date(),...normalized.map(v=>typeof v==='number'?v:safeText_(String(v)))]);SpreadsheetApp.flush();return message;
 }
