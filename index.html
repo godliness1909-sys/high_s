@@ -163,7 +163,7 @@
 #floatingTimer.compact #floatBody,#floatingTimer.compact #floatActivity{display:none}
 .studentSync.floatSource,section.floatSource{display:none!important}
 body.floatTimerActive main{padding-bottom:170px}
-@media(min-width:1280px){body.floatTimerActive main{box-sizing:border-box;max-width:none;width:auto;min-width:0;margin:24px 264px 24px clamp(16px,3vw,48px);padding:0 0 24px}body.floatTimerActive.floatTimerCompact main{margin-right:192px}}
+@media(min-width:1280px){body.floatTimerActive main{box-sizing:border-box;max-width:none;width:auto;min-width:0;margin:24px 264px 24px max(32px,calc((100% - 1264px)/2 + 16px));padding:0 0 24px}body.floatTimerActive.floatTimerCompact main{margin-right:192px}}
 @media(max-width:1279px){#floatingTimer{width:210px;right:12px;bottom:12px}body.floatTimerActive main{padding-bottom:310px}}
 @media(max-width:600px){#floatingTimer{width:184px;right:8px;bottom:8px;padding:10px}#floatingTimer #floatClock{font-size:30px}#floatingTimer.compact{width:142px}body.floatTimerActive main{padding-bottom:300px}}
 @media print{#floatingTimer{display:none!important}body.floatTimerActive main,body.floatTimerActive.floatTimerCompact main{padding-bottom:0;margin:0;max-width:none;width:auto}}
