@@ -191,3 +191,80 @@ function submitExit(d){
  try{exitSheet_().appendRow([new Date(),...[d.grade,String(Number(d.classroom)),String(Number(d.group)),d.surprise,d.habit].map(safeText_)]);SpreadsheetApp.flush();return '1일차 출구 티켓 제출 완료';}finally{lock.releaseLock();}
 }
 function resultsExit(password){auth_(password);const sh=book_().getSheetByName('1일차 출구 티켓');return sh&&sh.getLastRow()?sh.getDataRange().getDisplayValues():[EXIT_HEADERS];}
+
+
+// 학생 보고서: 강사가 직접 발급하는 개인별 무작위 열람 코드. 기존 제출 시트 변경 없음.
+const REPORT_KINDS=['hall','ethics','principle','prompt','career','exit'];
+const REPORT_META_HEADERS=['종류','키','값'];
+function reportHash_(v){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,String(v),Utilities.Charset.UTF_8).map(b=>('0'+(b&255).toString(16)).slice(-2)).join('');}
+function reportIdentity_(g,r,n){
+ if(!['1','2','3'].includes(String(g))||![r,n].every(x=>/^\d{1,2}$/.test(String(x))&&Number(x)>=1))throw Error('학년, 반, 번호를 확인하세요.');
+ return [String(g),String(Number(r)),String(Number(n))].join('-');
+}
+function reportMeta_(){
+ const b=book_();let sh=b.getSheetByName('보고서 열람 관리');
+ if(!sh){sh=b.insertSheet('보고서 열람 관리');sh.appendRow(REPORT_META_HEADERS);sh.setFrozenRows(1);}
+ if(JSON.stringify(sh.getRange(1,1,1,3).getDisplayValues()[0])!==JSON.stringify(REPORT_META_HEADERS))throw Error('보고서 열람 관리 시트 제목 행을 확인하세요.');
+ return sh;
+}
+function reportWithLock_(fn){const l=LockService.getScriptLock();l.waitLock(10000);try{const out=fn();SpreadsheetApp.flush();return out;}finally{l.releaseLock();}}
+function reportReadMeta_(sh){const data=sh.getDataRange().getValues(),map=new Map();data.slice(1).forEach((r,i)=>{if(r[0]&&r[1])map.set(r[0]+'|'+r[1],{row:i+2,value:JSON.parse(r[2])});});return map;}
+function reportSet_(sh,map,type,key,value){const k=type+'|'+key,old=map.get(k),row=[type,key,JSON.stringify(value)];if(old)sh.getRange(old.row,1,1,3).setValues([row]);else sh.appendRow(row);}
+function reportCheck_(map,g,r,n,code){
+ const id=reportIdentity_(g,r,n),entry=map.get('auth|'+id);
+ if(typeof code!=='string'||!/^[a-f0-9]{32}$/i.test(code)||!entry||entry.value.disabled||entry.value.hash!==reportHash_(code.toLowerCase()))throw Error('개인별 열람 코드가 올바르지 않습니다. 강사에게 확인하세요.');
+ return id;
+}
+function reportRecords_(){
+ const out=[];
+ for(const kind of REPORT_KINDS){
+  const sh=deleteSheet_(kind);if(!sh||sh.getLastRow()<2)continue;
+  const rows=sh.getDataRange().getDisplayValues(),headers=rows[0],counts=new Map();
+  for(const row of rows.slice(1)){
+   let owner;try{owner=reportIdentity_(row[1],row[2],row[3]);}catch(e){continue;}
+   const hash=reportHash_(JSON.stringify([kind,row])),n=(counts.get(hash)||0)+1;counts.set(hash,n);
+   // 완전히 동일한 행은 구분할 수 없으므로 동일 내용의 대표 기록만 공개 대상으로 사용.
+   if(n>1)continue;
+   const fields=headers.map((label,i)=>({label:label==='모둠'?'번호':label==='모둠 대표 사례'?'대표 사례':label,value:row[i]||''})).filter((_,i)=>!(kind==='hall'&&i===11));
+   out.push({id:hash,kind,owner,fields});
+  }
+ }
+ return out;
+}
+function reportPublicFields_(record){
+ // 진로·성찰은 원문 공개 금지. 강사가 별도로 작성한 비식별 요약만 허용.
+ if(['career','exit'].includes(record.kind))return [];
+ return record.fields.slice(4);
+}
+function reportClass_(owner){return owner.split('-').slice(0,2).join('-');}
+function reportAdminIssue(password,g,r,n){
+ auth_(password);const id=reportIdentity_(g,r,n);
+ return reportWithLock_(()=>{const sh=reportMeta_(),map=reportReadMeta_(sh),code=Utilities.getUuid().replace(/-/g,'').toLowerCase();reportSet_(sh,map,'auth',id,{hash:reportHash_(code),disabled:false});return {id,code};});
+}
+function reportAdminRevoke(password,g,r,n){
+ auth_(password);const id=reportIdentity_(g,r,n);
+ return reportWithLock_(()=>{const sh=reportMeta_(),map=reportReadMeta_(sh);reportSet_(sh,map,'auth',id,{disabled:true});return '열람 권한을 해제했습니다.';});
+}
+function reportAdminList(password,g,r){
+ auth_(password);const cl=reportIdentity_(g,r,1).split('-').slice(0,2).join('-');
+ return reportWithLock_(()=>{const sh=reportMeta_(),map=reportReadMeta_(sh);return {accounts:[...map.entries()].filter(([k,v])=>k.startsWith('auth|'+cl+'-')&&!v.value.disabled).map(([k])=>k.split('|')[1]),records:reportRecords_().filter(x=>reportClass_(x.owner)===cl).map(x=>Object.assign(x,{publication:map.get('pub|'+x.id)?.value||{enabled:false}}))};});
+}
+function reportAdminPublish(password,id,enabled,featured,summary,consent){
+ auth_(password);if(typeof id!=='string'||!/^[a-f0-9]{64}$/.test(id)||typeof enabled!=='boolean'||typeof featured!=='boolean'||typeof summary!=='string'||summary.length>4000)throw Error('공개 설정을 확인하세요.');
+ return reportWithLock_(()=>{const sh=reportMeta_(),map=reportReadMeta_(sh),rec=reportRecords_().find(x=>x.id===id);if(!rec)throw Error('현재 존재하는 보고서만 설정할 수 있습니다.');
+ const restricted=['career','exit'].includes(rec.kind);
+ if(enabled&&(!consent||!summary.trim()))throw Error('학생의 공유 동의와 비식별 공개 요약을 확인하세요.');
+ // 모든 활동에서 공개는 강사가 입력한 비식별 요약만. 원문은 본인 인증 후만 제공.
+ reportSet_(sh,map,'pub',id,{enabled,featured:enabled&&featured,summary:enabled?summary.trim():'',restricted});return '공개 설정을 저장했습니다.';});
+}
+function reportStudentList(g,r,n,code){
+ return reportWithLock_(()=>{const sh=reportMeta_(),map=reportReadMeta_(sh),id=reportCheck_(map,g,r,n,code),cl=reportClass_(id),all=reportRecords_().filter(x=>reportClass_(x.owner)===cl),mine=all.filter(x=>x.owner===id).map(x=>({id:x.id,kind:x.kind,fields:x.fields})),completed=new Set(mine.map(x=>x.kind));
+ const gallery=all.filter(x=>completed.has(x.kind)&&map.get('pub|'+x.id)?.value.enabled).map(x=>{const pub=map.get('pub|'+x.id).value,counts={idea:0,help:0},own={idea:false,help:false};for(const [key,v] of map){if(!key.startsWith('react|'+x.id+'|'))continue;for(const t of ['idea','help'])if(v.value[t]){counts[t]++;if(key==='react|'+x.id+'|'+id)own[t]=true;}}return {id:x.id,kind:x.kind,summary:pub.summary,featured:pub.featured,counts,own,isMine:x.owner===id};});
+ return {mine,gallery};});
+}
+function reportReact(g,r,n,code,reportId,type){
+ if(!['idea','help'].includes(type)||typeof reportId!=='string'||!/^[a-f0-9]{64}$/.test(reportId))throw Error('공감 대상을 확인하세요.');
+ return reportWithLock_(()=>{const sh=reportMeta_(),map=reportReadMeta_(sh),id=reportCheck_(map,g,r,n,code),all=reportRecords_(),rec=all.find(x=>x.id===reportId);
+ if(!rec||rec.owner===id||reportClass_(rec.owner)!==reportClass_(id)||!map.get('pub|'+reportId)?.value.enabled||!all.some(x=>x.owner===id&&x.kind===rec.kind))throw Error('공감할 수 없는 보고서입니다.');
+ const key=reportId+'|'+id,old=map.get('react|'+key)?.value||{idea:false,help:false};old[type]=!old[type];reportSet_(sh,map,'react',key,old);return true;});
+}
