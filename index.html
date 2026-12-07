@@ -141,6 +141,32 @@
 
 
 .reportNav .activityNavGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.reportNav .activityNavGrid button{background:#142b47;color:white}.reportNav .activityNavGrid button.secondary{background:#e9edf8;color:#28476c;border:1px solid #cbd8e5}#reportDetail,#reportAdminDetail{margin-top:16px}.reportField{display:grid;grid-template-columns:minmax(110px,24%) minmax(0,1fr);border-bottom:1px solid #dce4ed;line-height:1.65}.reportField strong{background:#e8eef5;padding:12px}.reportField div{white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all;padding:12px}.reportSummary{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;padding:16px;background:#f5f8fb;border-radius:10px}.reportFeature{color:#94702d;font-weight:bold}.reportAdminEditor{margin-top:16px;padding:14px;background:#f5f8fb;border-radius:10px}#reportIssued{margin-top:12px}#reportPage .status:empty,#reportAdmin .status:empty{display:none}@media(max-width:600px){.reportField{grid-template-columns:100px minmax(0,1fr)}.reportNav .activityNavGrid{grid-template-columns:1fr}}
+
+/* Scroll-following student timer: reserved desktop gutter, compact mobile overlay. */
+#floatingTimer{position:fixed;right:16px;bottom:16px;z-index:80;width:232px;max-width:calc(100vw - 24px);box-sizing:border-box;background:#142b47;color:#fff;border:1px solid #c5a05b;border-radius:15px;box-shadow:0 8px 26px #142b4738;padding:14px;--timer-accent:#e7c77e;font-size:13px;line-height:1.45}
+#floatingTimer[hidden],#floatingTimer [hidden]{display:none!important}
+#floatingTimer[data-level="warning"]{background:#59401f;--timer-accent:#ffd080}
+#floatingTimer[data-level="danger"]{background:#822f35;--timer-accent:#ffcece}
+#floatingTimer .floatHead{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--timer-accent);font-weight:700}
+#floatingTimer button{font-size:12px;min-height:30px;padding:6px 9px;line-height:1.3;border-radius:7px;background:#ffffff20;color:white;border:1px solid #ffffff32}
+#floatingTimer button:disabled{opacity:.45;cursor:not-allowed}
+#floatingTimer button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#floatingTimer #floatClock{font-size:36px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1.2;text-align:center;margin:8px 0;color:var(--timer-accent)}
+#floatingTimer #floatActivity{font-weight:700;margin:8px 0 0;text-align:center;overflow-wrap:anywhere}
+#floatingTimer #floatStatus{color:#fff;opacity:.9;font-size:12px;text-align:center;margin:7px 0;overflow-wrap:anywhere}
+#floatingTimer .floatTrack{height:6px;background:#ffffff26;border-radius:9px;overflow:hidden}
+#floatingTimer .floatTrack div{height:100%;background:var(--timer-accent);border-radius:9px;transition:width .2s linear}
+#floatingTimer .floatControls{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:9px}
+#floatingTimer .floatFooter{display:flex;justify-content:center;margin-top:8px}
+#floatingTimer.compact{width:160px;padding:10px 12px}
+#floatingTimer.compact #floatClock{font-size:27px;margin:5px 0 0}
+#floatingTimer.compact #floatBody,#floatingTimer.compact #floatActivity{display:none}
+.studentSync.floatSource,section.floatSource{display:none!important}
+body.floatTimerActive main{padding-bottom:170px}
+@media(min-width:1280px){body.floatTimerActive main{max-width:min(1000px,calc(100% - 272px));margin-left:max(16px,calc((100% - 1264px)/2));margin-right:256px;padding-bottom:24px}}
+@media(max-width:1279px){#floatingTimer{width:210px;right:12px;bottom:12px}body.floatTimerActive main{padding-bottom:310px}}
+@media(max-width:600px){#floatingTimer{width:184px;right:8px;bottom:8px;padding:10px}#floatingTimer #floatClock{font-size:30px}#floatingTimer.compact{width:142px}body.floatTimerActive main{padding-bottom:300px}}
+@media print{#floatingTimer{display:none!important}body.floatTimerActive main{padding-bottom:0;margin:0;max-width:none}}
 </style></head><body><header class="schoolHero"><div class="schoolHeroLayout"><div class="schoolHeroMain"><h1>AI 역량강화 실습 플랫폼</h1><div class="schoolMotto">탐구하기 · 검증하기 · 토론하기 · 실천하기 · 활용하기</div></div><div class="schoolHeroIdentity"><div class="schoolBrand">전남보건고등학교</div><small class="schoolProgram">AI 역량강화 프로그램 · 1일차</small></div></div></header><main><nav class="activityNav no-print" aria-label="실습 메뉴"><div class="activityNavGroup"><small>AI 윤리교육</small><div class="activityNavGrid"><button id="hallTab" type="button">실습 ① 환각 탐정</button><button id="studentTab" type="button" class="secondary">실습 ② 윤리 딜레마</button><button id="principleTab" type="button" class="secondary">실습 ③ AI 사용 원칙</button></div></div><div class="activityNavGroup promptNav"><small>생성형 AI 활용 · 프롬프트 실험</small><div class="activityNavGrid"><button id="promptTab" type="button" class="secondary">실습 ④ 프롬프트 비교 실험</button><button id="challengeTab" type="button" class="secondary">실습 ⑤ 실험 규칙 &amp; 도전 과제</button><button id="evaluateTab" type="button" class="secondary">실습 ⑥ 프롬프트 비교 평가표</button><button id="careerTab" type="button" class="secondary">실습 ⑦ 나의 진로 탐색 대화</button></div></div><div class="activityNavGroup exitNav"><small>1일차 학습 마무리</small><button id="exitTab" type="button" class="secondary">실습 ⑧ 1일차 성찰 &amp; 출구 티켓</button></div><div class="activityNavGroup reportNav"><small>학습 결과 공유 &amp; 소통</small><div class="activityNavGrid"><button id="mineTab" type="button" class="secondary">나의 실습 보고서</button><button id="galleryTab" type="button" class="secondary">우리 반 보고서 갤러리</button></div></div><button id="adminTab" type="button" class="secondary">강사용 관리자</button></nav><section id="sharedIdentity" class="sharedIdentity"><div class="sharedIdentityHead"><div><small>실습 ①~⑧ 공통</small><h2>학습자 정보</h2></div><strong id="sharedIdentitySummary" aria-live="polite">학습자 정보를 입력하세요</strong></div><div class="grid"><div><label for="sharedGrade">학년</label><select id="sharedGrade" required><option value="">선택</option><option>1</option><option>2</option><option>3</option></select></div><div><label for="sharedRoom">반</label><input id="sharedRoom" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="예: 2" required></div><div class="sharedGroupCell"><label for="sharedGroup">번호</label><input id="sharedGroup" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="예: 3" required></div><div class="sharedClearCell"><button type="button" id="sharedClear" class="secondary no-print">학습자 정보 지우기</button></div></div><p class="muted">한 번 입력하면 모든 실습에 자동 적용됩니다. 현재 탭에서 새로고침해도 유지됩니다. 이름·학번·연락처는 입력하지 마세요.</p><p id="sharedStatus" class="status no-print" role="status"></p></section><div id="hall" hidden><form id="hallForm">
 <section><h2>실습 ① 환각 탐정 기록지</h2><p class="note">함정 질문 두 가지를 AI에 입력하고 답변을 검증하세요. 빠르게 끝낸 학생은 직접 만든 함정 질문에도 도전하세요. AI의 답을 그대로 믿지 말고 출처를 확인하세요.</p><div class="grid"><input type="hidden" id="hg"><input type="hidden" id="hc"><input type="hidden" id="hm"><input type="hidden" id="hs"><p class="muted">각 함정 질문 아래에서 AI를 선택하고 실행하세요. 선택한 서비스는 모든 함정 질문에 공통 적용됩니다.</p></div><p class="muted">학생 이름, 학번, 연락처 등 개인정보를 입력하지 마세요.</p></section>
 <section class="no-print"><h2>실습 타이머 · 15분</h2><div class="timer" id="hallClock" aria-live="off">15:00</div><div class="actions"><button type="button" id="hallStart">시작</button><button type="button" id="hallPause" class="secondary">일시정지</button><button type="button" id="hallReset" class="secondary">초기화</button></div><p class="muted">각 함정 질문 아래의 실행 버튼으로 AI를 열고, 복사한 질문을 Ctrl+V로 붙여넣으세요. <a target="_blank" rel="noopener noreferrer" href="https://chatgpt.com/">ChatGPT</a> · <a target="_blank" rel="noopener noreferrer" href="https://claude.ai/">Claude</a> · <a target="_blank" rel="noopener noreferrer" href="https://gemini.google.com/">Gemini</a></p></section>
@@ -671,5 +697,46 @@ $('reportHideCode').onclick=()=>{$('reportIssued').hidden=true;$('reportIssuedCo
 const reportOldOverview=overviewVisual;overviewVisual=function(){reportOldOverview();$('reportAdmin').hidden=$('dashboard').hidden||$('admin').hidden};
 const reportOldLogout=logout;logout=function(){reportOldLogout();reportAdminHide()};$('logout').onclick=logout;
 const reportOldShow=showTab;showTab=function(tab){if(!['mine','gallery'].includes(tab))reportClear();reportOldShow(tab)};
+
+
+(function initFloatingTimer(){
+ const panel=document.createElement('aside');panel.id='floatingTimer';panel.className='no-print';panel.hidden=true;panel.setAttribute('aria-label','실습 타이머');
+ panel.innerHTML='<div class="floatHead"><span>◷ 실습 타이머</span><button type="button" id="floatToggle" aria-expanded="true" aria-label="타이머 최소화">−</button></div><div id="floatActivity"></div><div id="floatClock" role="timer" aria-live="off">--:--</div><div id="floatBody"><div class="floatTrack"><div id="floatProgress"></div></div><p id="floatStatus" role="status" aria-live="polite"></p><div id="floatControls" class="floatControls"></div><div class="floatFooter"><button type="button" id="floatRefresh">시간 새로고침</button></div></div>';
+ document.body.append(panel);
+ const clocks={hall:'hallClock',ethics:'clock',principle:'pClock',prompt:'qClock',career:'cClock',exit:'eClock'};
+ const labels={hall:'실습 ① 환각 탐정',ethics:'실습 ② 윤리 딜레마',principle:'실습 ③ AI 사용 원칙',prompt:'실습 ④~⑥ 프롬프트 비교',career:'실습 ⑦ 진로 탐색',exit:'실습 ⑧ 출구 티켓'};
+ const durationFor=kind=>({hall:900,ethics:duration,principle:360,prompt:720,career:900,exit:180})[kind];
+ const runningFor=kind=>({hall:!!hTick,ethics:!!tick,principle:!!pTick,prompt:!!qTick,career:!!cTick,exit:!!eTick})[kind];
+ const localFor=kind=>({hall:hLeft,ethics:left,principle:pLeft,prompt:qLeft,career:cLeft,exit:eLeft})[kind];
+ // Original timer DOM and event handlers remain in their original locations, but are visually hidden.
+ for(const spec of studentTimerSpecs){$(spec.host+'Sync').classList.add('floatSource');const clock=$(clocks[spec.kind]);const section=clock.closest('section');if(section)section.classList.add('floatSource')}
+ let compact=window.matchMedia('(max-width: 1279px)').matches,controlHost='',lastStatus='';
+ function setCompact(value){compact=value;panel.classList.toggle('compact',compact);$('floatToggle').textContent=compact?'+':'−';$('floatToggle').setAttribute('aria-expanded',String(!compact));$('floatToggle').setAttribute('aria-label',compact?'타이머 확대':'타이머 최소화')}
+ setCompact(compact);$('floatToggle').onclick=()=>setCompact(!compact);
+ $('floatRefresh').onclick=()=>{studentRead(true);studentDraw();refresh()};
+ function refresh(){
+  const spec=activeStudent();panel.hidden=!spec;document.body.classList.toggle('floatTimerActive',!!spec);if(!spec)return;
+  const s=sState,valid=sClass===($(spec.grade).value+'-'+Number($(spec.room).value));
+  const match=!!(valid&&s&&s.status!=='idle'&&(s.activity===spec.kind||s.activity==='custom'||s.activity==='presentation'&&spec.kind==='ethics'));
+  const remain=match?getRemain(s,sOffset):Math.max(0,localFor(spec.kind)*1000);
+  const total=match?s.duration:durationFor(spec.kind)*1000;
+  const text=timeText(remain),status=match?(!sConnected?'강사 연동 · 마지막 수신 기준': '강사 연동 · '+timerStatus(s,remain)):(!remain?'실습 시간 종료':runningFor(spec.kind)?'개인 타이머 진행 중': '개인 타이머 · 시작 / 재개 가능');
+  $('floatActivity').textContent=match?(timerLabels[s.activity]||labels[spec.kind]):labels[spec.kind];
+  $('floatClock').textContent=text;
+  panel.dataset.level=remain<=30000?'danger':remain<=120000?'warning':'normal';
+  $('floatProgress').style.width=(total?Math.max(0,Math.min(100,remain/total*100)):0)+'%';
+  if(status!==lastStatus){$('floatStatus').textContent=status;lastStatus=status}
+  if(controlHost!==spec.host){
+   controlHost=spec.host;$('floatControls').replaceChildren();
+   for(const id of spec.controls){const source=$(id),b=document.createElement('button');b.type='button';b.dataset.source=id;b.textContent=source.textContent;b.onclick=()=>{if(source.disabled)return;source.click();refresh()};$('floatControls').append(b)}
+  }
+  $('floatControls').hidden=match;
+  for(const b of $('floatControls').querySelectorAll('button'))b.disabled=$(b.dataset.source).disabled;
+  $('floatRefresh').hidden=!online;
+ }
+ const prev=studentDraw;studentDraw=function(){prev();refresh()};
+ const prevShow=showTab;showTab=function(tab){prevShow(tab);refresh()};
+ refresh();
+})();
 
 </script></body></html>
