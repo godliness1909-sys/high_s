@@ -218,7 +218,7 @@ function reportSet_(sh,map,type,key,value){
  // Identity and class keys such as 1-1 and 1-1-99 must never be parsed as dates.
  if(rowNumber>sh.getMaxRows())sh.insertRowsAfter(sh.getMaxRows(),rowNumber-sh.getMaxRows());
  const target=sh.getRange(rowNumber,1,1,3);target.setNumberFormat('@');
- target.setValues([String(type),String(key),JSON.stringify(value)]);
+ target.setValues([[String(type),String(key),JSON.stringify(value)]]);
  map.set(k,{row:rowNumber,value});
 }
 function reportCheck_(map,g,r,n,token){
