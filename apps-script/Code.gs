@@ -213,7 +213,14 @@ function reportMeta_(){
 }
 function reportWithLock_(fn){const l=LockService.getScriptLock();l.waitLock(10000);try{const out=fn();SpreadsheetApp.flush();return out;}finally{l.releaseLock();}}
 function reportReadMeta_(sh){const data=sh.getDataRange().getValues(),map=new Map();data.slice(1).forEach((r,i)=>{if(r[0]&&r[1])map.set(r[0]+'|'+r[1],{row:i+2,value:JSON.parse(r[2])});});return map;}
-function reportSet_(sh,map,type,key,value){const k=type+'|'+key,old=map.get(k),row=[type,key,JSON.stringify(value)];if(old)sh.getRange(old.row,1,1,3).setValues([row]);else sh.appendRow(row);}
+function reportSet_(sh,map,type,key,value){
+ const k=type+'|'+key,old=map.get(k),rowNumber=old?old.row:sh.getLastRow()+1;
+ // Identity and class keys such as 1-1 and 1-1-99 must never be parsed as dates.
+ if(rowNumber>sh.getMaxRows())sh.insertRowsAfter(sh.getMaxRows(),rowNumber-sh.getMaxRows());
+ const target=sh.getRange(rowNumber,1,1,3);target.setNumberFormat('@');
+ target.setValues([String(type),String(key),JSON.stringify(value)]);
+ map.set(k,{row:rowNumber,value});
+}
 function reportCheck_(map,g,r,n,token){
  const id=reportIdentity_(g,r,n),a=map.get('auth|'+id)?.value,s=map.get('session|'+id)?.value;
  if(!a||a.disabled||a.reset||a.mode!=='password'||typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token)||!s||s.expires<Date.now()||!studentEqual_(s.hash,reportHash_(token)))throw Error('개인 인증이 필요합니다. 다시 로그인하세요.');
@@ -313,7 +320,7 @@ function studentDigest_(secret,salt){
 function studentEqual_(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
 function studentClassCode(password,g,r){
  auth_(password);const cl=reportClass_(reportIdentity_(g,r,1));
- return reportWithLock_(()=>{const sh=reportMeta_(),map=reportReadMeta_(sh),old=map.get('enroll|'+cl)?.value;let code;do{code=studentNumericCode_();}while(old?.hash&&studentEqual_(old.hash,reportHash_(code)));const expires=Date.now()+2*3600000;reportSet_(sh,map,'enroll',cl,{hash:reportHash_(code),expires,generation:studentSalt_(),failCount:0,failSince:0});return {code,expires};});
+ return reportWithLock_(()=>{const sh=reportMeta_(),map=reportReadMeta_(sh),old=map.get('enroll|'+cl)?.value;let code;do{code=studentNumericCode_();}while(old?.hash&&studentEqual_(old.hash,reportHash_(code)));const expires=Date.now()+2*3600000,generation=studentSalt_();reportSet_(sh,map,'enroll',cl,{hash:reportHash_(code),expires,generation,failCount:0,failSince:0});SpreadsheetApp.flush();const check=reportReadMeta_(sh).get('enroll|'+cl)?.value;if(!check||check.generation!==generation)throw Error('등록 코드 저장 확인에 실패했습니다. 다시 발급하세요.');return {code,expires,generation};});
 }
 function studentCloseEnrollment(password,g,r){
  auth_(password);const cl=reportClass_(reportIdentity_(g,r,1));
@@ -337,7 +344,7 @@ function studentEnroll(g,r,n,pw,code){
 }
 function studentEnrollmentStatus(password,g,r){
  auth_(password);const cl=reportClass_(reportIdentity_(g,r,1));
- return reportWithLock_(()=>{const map=reportReadMeta_(reportMeta_()),gate=map.get('enroll|'+cl)?.value,now=Date.now();return {registered:[...map.entries()].filter(([k,v])=>k.startsWith('auth|'+cl+'-')&&v.value.mode==='password'&&!v.value.disabled&&!v.value.reset).length,expires:gate?.expires||0,active:!!(gate&&gate.generation&&gate.expires>now)};});
+ return reportWithLock_(()=>{const map=reportReadMeta_(reportMeta_()),gate=map.get('enroll|'+cl)?.value,now=Date.now();return {registered:[...map.entries()].filter(([k,v])=>k.startsWith('auth|'+cl+'-')&&v.value.mode==='password'&&!v.value.disabled&&!v.value.reset).length,expires:gate?.expires||0,generation:gate?.generation||'',active:!!(gate&&gate.generation&&gate.expires>now)};});
 }
 function studentLogin(g,r,n,pw){
  const id=reportIdentity_(g,r,n);
