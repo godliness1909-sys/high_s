@@ -23,7 +23,11 @@ function submitHall(d){
 }
 function resultsHall(password){auth_(password);const sh=book_().getSheetByName('환각 탐정');return sh&&sh.getLastRow()?sh.getDataRange().getDisplayValues():[HALL_HEADERS];}
 
-function doGet(){return HtmlService.createHtmlOutputFromFile('Index').setTitle('AI 역량강화 실습 플랫폼');}
+function doGet(e) {
+  const day = e && e.parameter && e.parameter.day;
+  if (day === '3') return HtmlService.createHtmlOutputFromFile('Day3Page').setTitle('AI 콘텐츠 창작 스튜디오 · 3일차');
+  return HtmlService.createHtmlOutputFromFile('Index').setTitle('AI 역량강화 실습 플랫폼');
+}
 function sheet_(){return book_().getSheets()[0];}
 function submit(d){const keys=['grade','classroom','group','card','issue','decision','reason1','reason2','alternative','principle'];if(!d||!keys.filter(k=>k!=='principle').every(k=>typeof d[k]==='string'&&d[k].trim()&&d[k].length<=3000)||!['1','2','3'].includes(d.grade)||!['A','B','C','D'].includes(d.card)||!['허용','조건부 허용','금지'].includes(d.decision)||!/^\d{1,2}$/.test(d.classroom)||!/^\d{1,2}$/.test(d.group))throw Error('입력값을 확인하세요.');const l=LockService.getScriptLock();l.waitLock(10000);try{const v=keys.map(k=>k==='principle'?(typeof d[k]==='string'?d[k].slice(0,3000):''):d[k]);return appendUniqueReport_(sheet_(),v,'제출 완료',studentSubmissionAuth_(d),'ethics');}finally{l.releaseLock();}}
 function results(password){auth_(password);return sheet_().getDataRange().getDisplayValues();}
@@ -290,7 +294,14 @@ function appendUniqueReport_(sh,values,message,ctx,kind){
 }
 
 
-function studentSecretValid_(s){return typeof s==='string'&&s.length>=8&&s.length<=128&&/\S/.test(s);}
+// New registrations use a six-digit PIN. Existing longer secrets remain valid.
+function studentSecretValid_(s){return typeof s==='string'&&(/^\d{6}$/.test(s)||(s.length>=8&&s.length<=128&&/\S/.test(s)));}
+function studentNewPinValid_(s){return typeof s==='string'&&/^\d{6}$/.test(s)&&!(/^(\d)\1{5}$/.test(s)||['123456','654321','012345','987654'].includes(s));}
+function studentNumericCode_(){
+  // Rejection sampling from UUID random bits, retaining leading zeroes.
+  let n;do{n=parseInt(Utilities.getUuid().replace(/-/g,'').slice(0,8),16);}while(n>=4294000000);
+  return String(n%1000000).padStart(6,'0');
+}
 function studentSalt_(){return Utilities.getUuid().replace(/-/g,'')+Utilities.getUuid().replace(/-/g,'');}
 function studentDigest_(secret,salt){
  // PBKDF2-HMAC-SHA256, using Apps Script's native HMAC. A school-only secret is required; do not reuse a real account password.
@@ -302,19 +313,31 @@ function studentDigest_(secret,salt){
 function studentEqual_(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
 function studentClassCode(password,g,r){
  auth_(password);const cl=reportClass_(reportIdentity_(g,r,1));
- return reportWithLock_(()=>{const sh=reportMeta_(),map=reportReadMeta_(sh),code=studentSalt_().slice(0,12).toUpperCase();reportSet_(sh,map,'enroll',cl,{hash:reportHash_(code),expires:Date.now()+2*3600000});return {code,expires:Date.now()+2*3600000};});
+ return reportWithLock_(()=>{const sh=reportMeta_(),map=reportReadMeta_(sh),old=map.get('enroll|'+cl)?.value;let code;do{code=studentNumericCode_();}while(old?.hash&&studentEqual_(old.hash,reportHash_(code)));const expires=Date.now()+2*3600000;reportSet_(sh,map,'enroll',cl,{hash:reportHash_(code),expires,generation:studentSalt_(),failCount:0,failSince:0});return {code,expires};});
 }
 function studentCloseEnrollment(password,g,r){
  auth_(password);const cl=reportClass_(reportIdentity_(g,r,1));
  return reportWithLock_(()=>{reportSet_(reportMeta_(),reportReadMeta_(reportMeta_()),'enroll',cl,{expires:0});return '학급 등록을 종료했습니다.';});
 }
 function studentEnroll(g,r,n,pw,code){
- const id=reportIdentity_(g,r,n);if(!studentSecretValid_(pw)||typeof code!=='string'||!/^[A-Fa-f0-9]{12}$/.test(code))throw Error('학급 등록 코드와 8~128자리 실습용 비밀번호를 확인하세요.');
+ const id=reportIdentity_(g,r,n);if(!studentNewPinValid_(pw))throw Error('숫자 6자리 비밀번호를 설정하세요. 반복 숫자와 단순 연속 숫자는 사용할 수 없습니다.');if(typeof code!=='string'||!/^\d{6}$/.test(code))throw Error('학급 등록 코드 숫자 6자리를 확인하세요.');
  return reportWithLock_(()=>{const sh=reportMeta_(),map=reportReadMeta_(sh),cl=reportClass_(id),gate=map.get('enroll|'+cl)?.value,old=map.get('auth|'+id)?.value;
- if(!gate||gate.expires<Date.now()||!studentEqual_(gate.hash,reportHash_(code.toUpperCase())))throw Error('등록 시간이 종료되었거나 학급 등록 코드가 올바르지 않습니다.');
+ const now=Date.now();if(!gate||gate.expires<=now||!gate.generation)throw Error('등록 시간이 종료되었거나 새 학급 등록 코드가 필요합니다.');
  if(old&&!old.reset)throw Error('이미 등록된 번호입니다. 비밀번호를 잊었다면 강사에게 문의하세요.');
+ const prior=map.get('enrollAttempt|'+id)?.value||{},same=prior.generation===gate.generation&&now-prior.since<600000,individual=same?prior.count:0;
+ const classRecent=gate.failSince&&now-gate.failSince<600000,classFails=classRecent?gate.failCount:0;
+ if(individual>=5||classFails>=40)throw Error('등록 코드 입력 오류가 누적되었습니다. 10분 후 다시 시도하거나 강사에게 새 코드 발급을 요청하세요.');
+ if(!studentEqual_(gate.hash,reportHash_(code))){
+  reportSet_(sh,map,'enrollAttempt',id,{generation:gate.generation,since:same?prior.since:now,count:individual+1});
+  reportSet_(sh,map,'enroll',cl,{...gate,failSince:classRecent?gate.failSince:now,failCount:classFails+1});
+  SpreadsheetApp.flush();throw Error('학급 등록 코드가 올바르지 않습니다.');
+ }
  const salt=studentSalt_(),hash=studentDigest_(pw,salt);
  reportSet_(sh,map,'auth',id,{mode:'password',salt,hash,disabled:false,reset:false,legacy:!!old?.legacy,created:Date.now()});return '비밀번호 등록 완료';});
+}
+function studentEnrollmentStatus(password,g,r){
+ auth_(password);const cl=reportClass_(reportIdentity_(g,r,1));
+ return reportWithLock_(()=>{const map=reportReadMeta_(reportMeta_()),gate=map.get('enroll|'+cl)?.value,now=Date.now();return {registered:[...map.entries()].filter(([k,v])=>k.startsWith('auth|'+cl+'-')&&v.value.mode==='password'&&!v.value.disabled&&!v.value.reset).length,expires:gate?.expires||0,active:!!(gate&&gate.generation&&gate.expires>now)};});
 }
 function studentLogin(g,r,n,pw){
  const id=reportIdentity_(g,r,n);
