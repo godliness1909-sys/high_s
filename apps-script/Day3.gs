@@ -6,10 +6,10 @@ function d3Log_(){return d3Rows_('3일차 창작 이력',['시각','학습자','
 function d3Reviews_(){return d3Rows_('3일차 상호평가',['시각','평가자','작품ID','작품버전','JSON']);}
 function d3Awards_(){return d3Rows_('3일차 시상',['시각','학급','JSON']);}
 function d3Data_(sh){return sh.getLastRow()>1?sh.getRange(2,1,sh.getLastRow()-1,sh.getLastColumn()).getValues():[];}
-function d3Latest_(rows){const m=new Map();for(const r of rows)m.set(String(r[1]),JSON.parse(r[4]));return m;}
+function d3Latest_(rows){const m=new Map();for(const r of rows){const x=JSON.parse(r[4]),id=String(r[1]),old=m.get(id);if(!old||Number(x.version)>=Number(old.version))m.set(id,x);}return m;}
 function d3Blank_(id){return {id,version:0,status:'draft',doc:{},published:false,workId:'',workVersion:0,judge:null,feedback:'',reflection:null};}
 function d3Class_(id){return id.split('-').slice(0,2).join('-');}
-function d3Append_(sh,r,action){r.version++;sh.appendRow([new Date(),r.id,r.version,action,JSON.stringify(r)]);return r;}
+function d3Append_(sh,r,action){r.version++;const json=JSON.stringify(r);sh.appendRow([new Date(),r.id,r.version,action,json]);SpreadsheetApp.flush();const row=sh.getRange(sh.getLastRow(),1,1,5).getValues()[0];if(String(row[1])!==r.id||Number(row[2])!==r.version||String(row[3])!==action||String(row[4])!==json)throw Error('저장 기록 재확인에 실패했습니다. 작성본을 보존하고 강사에게 문의하세요.');return JSON.parse(row[4]);}
 function d3Text_(v,n=3000){return typeof v==='string'&&v.trim().length>0&&v.length<=n;}
 function d3Link_(v){return typeof v==='string'&&v.length<=2000&&/^https:\/\/[^\s<>"']+$/i.test(v);}
 function d3Credit_(d){const p=d.plan||{},s=d.script||{},logs=d.logs||[];return ['AI 활용 크레딧','기획 · 메시지 · 슬로건: 직접 결정 / '+(p.slogan||''),'대본: '+(s.service||'미기록')+' / '+(s.change||'미기록'),...logs.map(x=>[x.stage,x.tool,x.human,x.source].filter(Boolean).join(' · ')),'자료 출처: '+(p.factMode==='no'?'사실·통계 미사용':(p.fact||'미기록')+' / '+(p.source||'')+' ('+(p.year||'')+')'),'이 작품은 생성형 AI를 활용해 제작되었습니다.'].join('\n');}
